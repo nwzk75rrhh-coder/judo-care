@@ -45,7 +45,6 @@
       padding-right: env(safe-area-inset-right);
     }
 
-    /* iOS Safari / Chrome でバックグラウンドvideoデコードが停止しないよう実サイズで極小透過維持 */
     .ios-active-video {
       position: fixed;
       top: 0;
@@ -118,7 +117,6 @@
 </head>
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 font-sans">
 
-  <!-- Hidden Source Elements (Kept rendered with valid dimensions for iOS Safari decoding) -->
   <video id="sourceVideo1" class="ios-active-video" playsinline webkit-playsinline muted autoplay></video>
   <video id="sourceVideo2" class="ios-active-video" playsinline webkit-playsinline muted autoplay></video>
   <canvas id="demoGeneratorCanvas1" width="640" height="360" class="hidden"></canvas>
@@ -126,7 +124,6 @@
   <canvas id="captureBufferCanvas1" width="640" height="360" class="hidden"></canvas>
   <canvas id="captureBufferCanvas2" width="640" height="360" class="hidden"></canvas>
 
-  <!-- Top Broadcast Header -->
   <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30 backdrop-blur-md">
     <div class="flex items-center gap-2.5">
       <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-blue-900/40 border border-blue-400/30">
@@ -143,9 +140,7 @@
       </div>
     </div>
 
-    <!-- Center/Right Status & Quick Mode Controls -->
     <div class="flex items-center gap-1.5 sm:gap-2">
-      <!-- Buffer Status Pill -->
       <div id="bufferStatusBadge" class="hidden md:flex items-center gap-1.5 bg-slate-800/90 border border-slate-700/80 px-2.5 py-1 rounded-xl text-xs font-mono">
         <i class="fa-solid fa-database text-emerald-400"></i>
         <span id="bufferDurationText" class="font-bold text-white">00:00</span>
@@ -153,13 +148,11 @@
         <span id="bufferFrameCountText" class="text-slate-400">0f</span>
       </div>
 
-      <!-- Eco / Low-Power Toggle Button -->
       <button id="btnEcoModeToggle" onclick="toggleEcoMode()" class="btn-tactile bg-emerald-950/80 hover:bg-emerald-900/80 border border-emerald-500/40 text-emerald-300 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5" title="省電力・低負荷モード切替（発熱・電池消費を抑えます）">
         <i class="fa-solid fa-leaf text-emerald-400"></i>
         <span id="ecoModeLabel">省電力ON</span>
       </button>
 
-      <!-- Broadcast Start / Stop Quick Buttons -->
       <button id="btnHeaderStartBroadcast" onclick="quickStartBroadcast()" class="btn-tactile bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/40 text-white px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-emerald-950/40">
         <i class="fa-solid fa-play"></i>
         <span>配信開始</span>
@@ -169,25 +162,21 @@
         <span>配信停止</span>
       </button>
 
-      <!-- Camera Flip (Local/Sender mode) -->
       <button id="btnFlipCamera" onclick="flipLocalCamera()" class="hidden btn-tactile bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5">
         <i class="fa-solid fa-camera-rotate text-amber-400"></i>
         <span class="hidden sm:inline">前後カメラ切替</span>
       </button>
 
-      <!-- Real-time Recording & Save Status Button -->
       <button id="btnSaveRecording" onclick="saveCurrentRecordingToDevice()" class="hidden btn-tactile bg-rose-600/90 hover:bg-rose-500 border border-rose-400/40 text-white px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-rose-950/50">
         <span class="w-2 h-2 rounded-full bg-white live-dot"></span>
         <span id="recSaveBtnLabel">録画中・保存</span>
       </button>
 
-      <!-- Keyboard Shortcut Modal Button -->
       <button onclick="openShortcutModal()" class="btn-tactile bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5" title="キーボード操作設定・一覧 (?キー)">
         <i class="fa-regular fa-keyboard text-cyan-400"></i>
         <span class="hidden sm:inline">キー操作</span>
       </button>
 
-      <!-- Open Connection / Source Modal -->
       <button onclick="openConnectionModal()" class="btn-tactile bg-blue-600 hover:bg-blue-500 text-white px-3 py-1.5 rounded-xl text-xs font-bold shadow-lg shadow-blue-900/40 flex items-center gap-1.5">
         <i class="fa-solid fa-tower-broadcast"></i>
         <span>映像接続・切替</span>
@@ -195,50 +184,37 @@
     </div>
   </header>
 
-  <!-- Main Workspace -->
   <main class="flex-1 flex flex-col gap-2 p-1.5 sm:p-2.5 w-full mx-auto">
-
-    <!-- Top: Maximized Full-Screen-Class Video Review Monitor + Compact Timeline Console -->
     <section class="w-full flex flex-col gap-1.5 min-w-0">
-      <!-- Video Viewport Container (Maximized height & width) -->
       <div id="monitorContainer" class="relative w-full h-[64vh] sm:h-[72vh] lg:h-[76vh] min-h-[300px] bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
-        <!-- Canvas Viewport (Demo / Local Camera / WebRTC Dual Camera / Google Meet) -->
         <div id="canvasViewportWrapper" class="absolute inset-0 bg-slate-950 flex items-center justify-center cursor-grab active:cursor-grabbing">
           <canvas id="reviewCanvas" class="w-full h-full block"></canvas>
         </div>
 
-        <!-- YouTube Live / Video Player Viewport (Dual Support) -->
         <div id="youtubeViewportWrapper" class="hidden absolute inset-0 bg-black flex items-center justify-center overflow-hidden">
           <div id="youtubePlayerWrapper" class="w-full h-full grid grid-cols-1 md:grid-cols-2 gap-1 bg-slate-950 transition-transform duration-150 origin-center">
-            <!-- YT Slot 1 -->
             <div id="ytSlotBox1" class="relative w-full h-full bg-black overflow-hidden">
               <div class="absolute top-12 left-3 z-20 px-2 py-0.5 rounded-md bg-blue-600/90 text-white text-[10px] font-extrabold tracking-wider pointer-events-none shadow">YT 1</div>
               <div id="ytPlayerMount1" class="w-full h-full flex items-center justify-center text-xs text-slate-500">YT 1 未設定</div>
             </div>
-            <!-- YT Slot 2 -->
             <div id="ytSlotBox2" class="relative w-full h-full bg-black overflow-hidden">
               <div class="absolute top-12 left-3 z-20 px-2 py-0.5 rounded-md bg-indigo-600/90 text-white text-[10px] font-extrabold tracking-wider pointer-events-none shadow">YT 2</div>
               <div id="ytPlayerMount2" class="w-full h-full flex items-center justify-center text-xs text-slate-500">YT 2 未設定（任意）</div>
             </div>
           </div>
-          <!-- Subtle transparent shield for pan & wheel/pinch zoom when zoomed > 1x -->
           <div id="ytZoomPanOverlay" class="hidden absolute inset-0 z-10 cursor-grab active:cursor-grabbing"></div>
-          <!-- Sandbox / Error 153 Helper Pill -->
           <div id="ytSandboxNotice" class="hidden absolute bottom-14 left-3 z-20 bg-slate-950/90 border border-amber-500/50 rounded-xl px-3 py-1.5 text-[11px] text-amber-200 flex items-center gap-2 backdrop-blur-md">
             <i class="fa-solid fa-circle-info text-amber-400"></i>
             <span>プレビュー制限環境のため直接埋め込みモードで動作中（再生できない場合はHTMLファイルとして保存してブラウザで開いてください）</span>
           </div>
         </div>
 
-        <!-- Top-Left Overlay: Live / Delay Status & Camera View Switcher -->
         <div class="absolute top-2.5 left-2.5 z-20 flex flex-wrap items-center gap-1.5">
-          <!-- LIVE / DELAY Badge -->
           <div id="liveStateBadge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-red-600/95 text-white text-xs font-black tracking-wide shadow-lg backdrop-blur-sm">
             <span class="w-2 h-2 rounded-full bg-white live-dot"></span>
             <span id="liveStateLabel">LIVE リアルタイム</span>
           </div>
 
-          <!-- Dual Camera Layout Switcher -->
           <div id="dualCamSwitcher" class="flex items-center bg-slate-950/85 border border-slate-700/80 rounded-xl p-0.5 backdrop-blur-md">
             <button onclick="setCameraViewMode('dual')" id="btnViewDual" class="view-mode-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-blue-600 text-white transition">2画面</button>
             <button onclick="setCameraViewMode('cam1')" id="btnViewCam1" class="view-mode-btn px-2 py-1 rounded-lg text-[11px] font-bold text-slate-300 hover:text-white transition">CAM 1</button>
@@ -246,7 +222,6 @@
           </div>
         </div>
 
-        <!-- Top-Right Overlay: Timecode & Speed Indicator -->
         <div class="absolute top-2.5 right-2.5 z-20 flex items-center gap-1.5">
           <div id="speedBadge" class="hidden px-2 py-1 rounded-xl bg-amber-500/95 text-slate-950 text-xs font-black shadow-lg">
             SLOW 0.25x
@@ -256,7 +231,6 @@
           </div>
         </div>
 
-        <!-- Bottom-Left Overlay: Digital Zoom Controls -->
         <div class="absolute bottom-2.5 left-2.5 z-20 flex flex-wrap items-center gap-1 bg-slate-950/90 border border-slate-700/80 p-1 rounded-xl backdrop-blur-md shadow-lg">
           <span class="px-1.5 text-[11px] font-bold text-slate-300"><i class="fa-solid fa-magnifying-glass-plus mr-1 text-blue-400"></i>ズーム</span>
           <button onclick="setZoomLevel(1)" id="zoomBtn1" class="zoom-preset-btn px-2 py-0.5 rounded-lg text-xs font-bold bg-blue-600 text-white">1x</button>
@@ -267,19 +241,16 @@
           <span id="zoomStatusText" class="hidden sm:inline-block px-1.5 text-[11px] font-mono text-cyan-300">1.0x</span>
         </div>
 
-        <!-- Bottom-Right Overlay: Return to LIVE Button -->
         <button id="btnReturnLive" onclick="jumpToLive()" class="hidden absolute bottom-2.5 right-2.5 z-20 btn-tactile bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 rounded-xl text-xs font-extrabold shadow-xl shadow-red-950/70 flex items-center gap-1.5 border border-red-400/40">
           <i class="fa-solid fa-forward-fast"></i>
           <span>LIVEに戻る</span>
         </button>
 
-        <!-- Sender Mode Info (Hidden by default so camera preview remains unobstructed) -->
         <div id="senderOverlayBanner" class="hidden">
           <span id="senderSlotLabel">CAM 1</span>
         </div>
       </div>
 
-      <!-- Compact Delay Scrubber Bar -->
       <div class="bg-slate-900/95 border border-slate-800 rounded-2xl px-3 py-2 flex flex-col gap-1 shadow-xl">
         <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
           <span id="timelineLeftLabel" class="font-mono text-slate-400">-00:00 (最古)</span>
@@ -313,10 +284,7 @@
       </div>
     </section>
 
-    <!-- Bottom Streamlined Control Bar -->
     <aside id="bottomControlDeck" class="w-full bg-slate-900/95 border border-slate-800 rounded-2xl px-3 py-2.5 flex flex-wrap items-center justify-between gap-2.5 shadow-xl">
-
-      <!-- 1. Transport & Frame Step Group -->
       <div class="flex flex-wrap items-center gap-1.5">
         <button id="ctrlBtnPlayPause" onclick="togglePlayPause()" class="btn-tactile px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-extrabold shadow flex items-center gap-1.5" title="再生 / 一時停止 [Space]">
           <i id="sidePlayPauseIcon" class="fa-solid fa-pause"></i>
@@ -336,7 +304,6 @@
           <kbd class="hidden md:inline-block text-[10px] font-mono bg-slate-950 px-1.5 py-0.5 rounded text-slate-400">→</kbd>
         </button>
 
-        <!-- Clean Quick Jump Selector + Quick -5s / +5s Buttons -->
         <div class="flex items-center bg-slate-950/80 border border-slate-800 rounded-xl p-1 gap-1">
           <button onclick="skipSeconds(-getSelectedSkipSec())" class="btn-tactile px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-cyan-950 text-cyan-300 font-mono text-xs font-bold" title="指定秒数戻し [J]">
             -<span class="skip-sec-label">5</span>s
@@ -354,7 +321,6 @@
         </div>
       </div>
 
-      <!-- 2. Slow Motion Speed Pills (Compact) -->
       <div class="flex items-center gap-1 bg-slate-950/80 border border-slate-800 rounded-xl p-1">
         <span class="px-1.5 text-[11px] font-bold text-amber-400 hidden sm:inline"><i class="fa-solid fa-gauge-high mr-1"></i>速度</span>
         <button onclick="setPlaybackSpeed(0.1)" id="sideSpeedBtn0.1" class="side-speed-btn btn-tactile px-2 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-300" title="0.1x 超スロー [1]">0.1x</button>
@@ -364,7 +330,6 @@
         <button onclick="setPlaybackSpeed(1)" id="sideSpeedBtn1" class="side-speed-btn btn-tactile px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-blue-600 text-white" title="1.0x 標準 [5]">1.0x</button>
       </div>
 
-      <!-- 3. Layout & Zoom Group -->
       <div class="flex flex-wrap items-center gap-1.5">
         <div class="flex items-center bg-slate-950/80 border border-slate-800 rounded-xl p-1 gap-1">
           <button onclick="setCameraViewMode('dual')" id="sideBtnViewDual" class="btn-tactile px-2.5 py-1.5 rounded-lg bg-blue-600 text-white text-xs font-bold" title="2画面同時 [V]">2画面</button>
@@ -379,7 +344,6 @@
         </div>
       </div>
 
-      <!-- 4. Save & LIVE Return Group -->
       <div class="flex items-center gap-1.5">
         <button onclick="saveCurrentRecordingToDevice()" class="btn-tactile px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold flex items-center gap-1.5 shadow" title="動画を保存 [M]">
           <i class="fa-solid fa-download"></i>
@@ -397,7 +361,6 @@
     </aside>
   </main>
 
-  <!-- Keyboard Shortcut & Customization Modal -->
   <div id="shortcutModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
     <div class="bg-slate-900 border border-slate-700/90 rounded-3xl max-w-2xl w-full p-4 sm:p-6 shadow-2xl my-auto flex flex-col gap-4">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
@@ -432,10 +395,8 @@
     </div>
   </div>
 
-  <!-- Connection & Source Setup Modal -->
   <div id="connectionModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-5 overflow-y-auto">
     <div class="bg-slate-900 border border-slate-700/90 rounded-3xl max-w-3xl w-full p-4 sm:p-6 shadow-2xl my-auto flex flex-col gap-4">
-
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center text-blue-400">
@@ -451,7 +412,6 @@
         </button>
       </div>
 
-      <!-- iOS / HTTPS Security Warning Banner -->
       <div id="httpsWarningBox" class="hidden bg-amber-950/80 border border-amber-500/60 rounded-2xl p-3 text-xs text-amber-200 flex items-start gap-2.5">
         <i class="fa-solid fa-triangle-exclamation text-amber-400 text-base mt-0.5"></i>
         <div>
@@ -460,7 +420,6 @@
         </div>
       </div>
 
-      <!-- Mode Selector Tabs -->
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         <button onclick="selectSetupTab('receiver')" id="tabBtnReceiver" class="setup-tab-btn p-3 rounded-2xl border-2 border-blue-500 bg-blue-950/40 text-left transition">
           <div class="text-xs font-extrabold text-blue-300 mb-0.5">① 判定モニター端末（受信）</div>
@@ -493,26 +452,30 @@
         </button>
       </div>
 
-      <!-- Panel A: Receiver (Monitor) Setup -->
       <div id="setupPanelReceiver" class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-950/40 border border-blue-500/30 rounded-xl p-3">
           <div>
-            <div class="text-[11px] font-bold text-blue-300">かんたん接続ルーム番号（カメラ端末側でこの4桁を入力）</div>
-            <div class="flex items-center gap-3 mt-0.5">
+            <div class="text-[11px] font-bold text-blue-300">かんたん接続ルーム番号（カメラ端末側でこの4桁を入力 / 複数モニター同時視聴対応）</div>
+            <div class="flex flex-wrap items-center gap-2 mt-1">
               <span id="rxRoomCodeDisplay" class="text-2xl sm:text-3xl font-mono font-black tracking-widest text-white">----</span>
               <button onclick="regenerateReceiverRoom()" class="btn-tactile px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-300">
-                <i class="fa-solid fa-rotate mr-1"></i>番号再発行
+                <i class="fa-solid fa-rotate mr-1"></i>新規発行
               </button>
+              <div class="flex items-center gap-1 bg-slate-950/90 border border-blue-500/40 rounded-lg px-2 py-1">
+                <input id="rxJoinRoomInput" type="text" inputmode="numeric" maxlength="4" placeholder="別モニターの4桁" class="w-28 bg-transparent text-xs font-mono font-bold text-white outline-none text-center tracking-widest">
+                <button onclick="joinExistingReceiverRoom()" class="btn-tactile px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold whitespace-nowrap">
+                  同室に参加
+                </button>
+              </div>
             </div>
           </div>
           <div class="text-right">
-            <div class="text-[11px] text-slate-400">自動接続ステータス</div>
+            <div class="text-[11px] text-slate-400">マルチモニター自動接続ステータス</div>
             <div id="rxSignalingStatus" class="text-[10px] font-bold text-emerald-400 mt-0.5">受信待機OK</div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <!-- Slot 1 -->
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
             <div class="flex flex-col gap-1">
               <div class="flex items-center gap-2">
@@ -532,7 +495,6 @@
             <div id="rxQrBox1" class="w-[74px] h-[74px] bg-white rounded-lg p-1 flex items-center justify-center shrink-0"></div>
           </div>
 
-          <!-- Slot 2 -->
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
             <div class="flex flex-col gap-1">
               <div class="flex items-center gap-2">
@@ -553,7 +515,6 @@
           </div>
         </div>
 
-        <!-- Manual Code Exchange Fallback -->
         <details class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-xs">
           <summary class="cursor-pointer font-bold text-slate-400 hover:text-slate-200">自動接続できない場合（手動コード交換モード）</summary>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-2.5">
@@ -583,7 +544,6 @@
         </details>
       </div>
 
-      <!-- Panel B: Sender (Camera) Setup -->
       <div id="setupPanelSender" class="hidden bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="text-xs font-bold text-emerald-300">送信先スロット選択:</div>
@@ -637,7 +597,6 @@
         </details>
       </div>
 
-      <!-- Panel C: YouTube Live / Video Setup -->
       <div id="setupPanelYoutube" class="hidden bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
         <div class="text-xs text-slate-300 leading-relaxed">
           YouTubeの共有メニュー「埋め込む」からコピーした<span class="font-bold text-red-400">埋め込み用HTMLコード（&lt;iframe ...&gt;&lt;/iframe&gt;）</span>を最大2つ貼り付けて、判定モニターで2画面同時に視聴・遅延再生・スロー・コマ送り操作ができます。
@@ -658,9 +617,7 @@
         </button>
       </div>
 
-      <!-- Panel D: Google Meet & Google Classroom Multi-Room Setup -->
       <div id="setupPanelMeet" class="hidden bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
-        <!-- Quick Launchers for Google Classroom & Multiple Meet Rooms -->
         <div class="flex flex-wrap items-center justify-between gap-2 bg-teal-950/30 border border-teal-500/30 rounded-xl p-2.5">
           <div class="text-xs text-slate-200 leading-snug">
             <span class="font-bold text-teal-300">Google Classroom / Meet 複数ルーム連携:</span><br>
@@ -682,9 +639,7 @@
           </div>
         </div>
 
-        <!-- Dual Meet Room Cards (Room 1 -> CAM 1, Room 2 -> CAM 2) -->
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <!-- Meet Room 1 (CAM 1) -->
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold text-blue-400">Meet ルーム 1（CAM 1 正面用）</span>
@@ -716,7 +671,6 @@
             </div>
           </div>
 
-          <!-- Meet Room 2 (CAM 2) -->
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex flex-col gap-2">
             <div class="flex items-center justify-between">
               <span class="text-xs font-extrabold text-indigo-400">Meet ルーム 2（CAM 2 対角用）</span>
@@ -749,7 +703,6 @@
           </div>
         </div>
 
-        <!-- Saved Multiple Classroom Meet Rooms Preset List -->
         <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 flex flex-col gap-2">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <span class="text-[11px] font-bold text-slate-300"><i class="fa-solid fa-bookmark text-teal-400 mr-1"></i>Classroom等で作成した複数Meetルーム一覧（ワンクリック割当・入室）</span>
@@ -766,7 +719,6 @@
         </div>
       </div>
 
-      <!-- Auto Backup Setting Footer -->
       <div class="bg-slate-950/70 border border-rose-500/30 rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-floppy-disk text-rose-400"></i>
@@ -778,25 +730,20 @@
           <input id="autoSaveToggle" type="checkbox" checked class="w-4 h-4 accent-rose-500 rounded">
         </label>
       </div>
-
     </div>
   </div>
 
-  <!-- Non-blocking Toast Notification -->
   <div id="toastNotification" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-200 bg-slate-900/95 border border-blue-500/50 text-white px-4 py-2.5 rounded-2xl shadow-2xl text-xs sm:text-sm font-bold flex items-center gap-2 backdrop-blur-md">
     <i id="toastIcon" class="fa-solid fa-circle-check text-emerald-400"></i>
     <span id="toastMessage">通知メッセージ</span>
   </div>
 
   <script>
-    // =========================================================================
-    // 1. DEVICE DETECTION & ECO / LOW-POWER SYSTEM CONFIGURATION
-    // =========================================================================
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
     const CONFIG = {
-      ecoMode: true, // Default ON to minimize heat and battery drain
+      ecoMode: true,
       fps: 15,
       renderFps: 24,
       captureWidth: 512,
@@ -856,12 +803,9 @@
       panRight: '拡大位置：右へ移動'
     };
 
-    // =========================================================================
-    // 2. APPLICATION STATE
-    // =========================================================================
     const state = {
-      mode: 'demo', // 'demo' | 'local' | 'receiver' | 'sender' | 'youtube' | 'meet'
-      cameraViewMode: 'dual', // 'dual' | 'cam1' | 'cam2'
+      mode: 'demo',
+      cameraViewMode: 'dual',
       isPlaying: true,
       isLive: true,
       targetDelaySec: 0,
@@ -874,13 +818,11 @@
       facingMode: 'environment',
       senderSlot: 1,
 
-      // Ring buffer
       frames: [],
       estimatedBytes: 0,
       lastDecodedImg1: null,
       lastDecodedImg2: null,
 
-      // Digital zoom & pan
       zoom: 1,
       panX: 0,
       panY: 0,
@@ -888,47 +830,37 @@
       dragStartX: 0,
       dragStartY: 0,
 
-      // Bookmarks
       bookmarks: [],
 
-      // Streams & WebRTC Peers
       localStream: null,
       remoteStreams: { 1: null, 2: null },
       meetStreams: { 1: null, 2: null },
       peers: { 1: null, 2: null },
-      senderPeer: null,
+      senderPeers: {},
 
-      // PeerJS 4-digit Room Signaling
       roomCode: '',
+      monitorPeerId: '',
+      isRoomHost: false,
       rxSignalingPeer: null,
+      rxHostConn: null,
+      rxSubMonitorConns: [],
       txSignalingPeer: null,
-
-      // Real-time MediaRecorder & Auto-Save state
-      mediaRecorder: null,
-      recordedChunks: [],
-      recordedMimeType: '',
-      recordingStartTime: 0,
-      recordingSegmentIndex: 1,
+      txRoomConn: null,
+      txPollIntervalId: null,
       recordingLabelPrefix: 'JUDO_CAM',
       autoSaveTimerId: null,
 
-      // YouTube IFrame API state
       ytPlayers: { 1: null, 2: null },
       ytReady: { 1: false, 2: false },
       ytVideoIds: { 1: '', 2: '' },
 
-      // Keyboard Shortcuts
       keyboardEnabled: true,
       keyBindings: { ...DEFAULT_KEY_BINDINGS },
       capturingActionKey: null,
 
-      // Saved Meet Room Presets
       meetRoomPresets: []
     };
 
-    // =========================================================================
-    // 3. DOM ELEMENT CACHE
-    // =========================================================================
     const dom = {
       sourceVideo1: document.getElementById('sourceVideo1'),
       sourceVideo2: document.getElementById('sourceVideo2'),
@@ -1034,7 +966,6 @@
       applyPowerProfile(!CONFIG.ecoMode, false);
     }
 
-    // BroadcastChannel for automatic same-browser signaling
     const sigChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('judo_care_signaling_v2') : null;
     if (sigChannel) {
       sigChannel.onmessage = (ev) => {
@@ -1062,9 +993,6 @@
       };
     }
 
-    // =========================================================================
-    // 4. INITIALIZATION & WINDOW EVENTS
-    // =========================================================================
     window.addEventListener('load', () => {
       applyPowerProfile(true, true);
       loadSavedKeyBindings();
@@ -1083,7 +1011,6 @@
 
     function resizeReviewCanvas() {
       const rect = dom.canvasViewportWrapper.getBoundingClientRect();
-      // Cap DPR at 1 in Eco mode to slash GPU fill-rate & battery drain by up to 75%
       const dpr = CONFIG.ecoMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       if (rect.width > 0 && rect.height > 0) {
         dom.reviewCanvas.width = Math.round(rect.width * dpr);
@@ -1117,9 +1044,6 @@
       } catch (e) {}
     }
 
-    // =========================================================================
-    // 5. TOAST NOTIFICATIONS & CLIPBOARD HELPER
-    // =========================================================================
     let toastTimer = null;
     function showToast(message, isError = false) {
       if (!dom.toastNotification) return;
@@ -1173,9 +1097,6 @@
       showToast(`${label}をコピーしました`);
     }
 
-    // =========================================================================
-    // 6. MODALS & SETUP TABS
-    // =========================================================================
     function openConnectionModal() {
       if (dom.connectionModal) dom.connectionModal.classList.remove('hidden');
       renderQrCodeIntoBox('rxQrBox1', buildCameraJoinUrl(1));
@@ -1224,9 +1145,6 @@
       });
     }
 
-    // =========================================================================
-    // 7. RING BUFFER MANAGEMENT
-    // =========================================================================
     function clearFrameBuffer() {
       state.frames.forEach((f) => {
         if (f.img1) f.img1.src = '';
@@ -1305,9 +1223,6 @@
       }
     }
 
-    // =========================================================================
-    // 8. MEDIA STREAMS & REAL-TIME RECORDING (60 MIN AUTO-BACKUP)
-    // =========================================================================
     function updateBroadcastControlUI() {
       const isBroadcasting = Boolean(
         state.localStream ||
@@ -1315,7 +1230,8 @@
         state.remoteStreams[2] ||
         state.meetStreams[1] ||
         state.meetStreams[2] ||
-        state.senderPeer
+        state.senderPeer ||
+        Object.keys(state.senderPeers).length > 0
       );
 
       if (dom.btnHeaderStartBroadcast) {
@@ -1382,10 +1298,20 @@
     }
 
     function stopSenderStream() {
+      clearInterval(state.txPollIntervalId);
+      state.txPollIntervalId = null;
       stopAllMediaTracks();
+      Object.keys(state.senderPeers).forEach((mid) => {
+        try { state.senderPeers[mid].close(); } catch (e) {}
+      });
+      state.senderPeers = {};
       if (state.senderPeer) {
         try { state.senderPeer.close(); } catch (e) {}
         state.senderPeer = null;
+      }
+      if (state.txRoomConn) {
+        try { state.txRoomConn.close(); } catch (e) {}
+        state.txRoomConn = null;
       }
       if (state.txSignalingPeer) {
         try { state.txSignalingPeer.destroy(); } catch (e) {}
@@ -1456,7 +1382,6 @@
           dom.recSegmentBadge.className = 'text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-600/30 text-rose-300 font-bold';
         }
 
-        // Auto-save every 60 minutes (3,600,000ms)
         clearInterval(state.autoSaveTimerId);
         state.autoSaveTimerId = setInterval(() => {
           const autoSaveEl = document.getElementById('autoSaveToggle');
@@ -1626,7 +1551,6 @@
     }
 
     async function acquireCameraStreamWithFallback(facingMode) {
-      // Request power-friendly 720p@24fps in Eco mode instead of heavy 1080p@60fps
       const idealW = CONFIG.ecoMode ? 960 : 1280;
       const idealH = CONFIG.ecoMode ? 540 : 720;
       const idealFps = CONFIG.ecoMode ? 24 : 30;
@@ -1690,9 +1614,12 @@
         try {
           const newStream = await acquireCameraStreamWithFallback(state.facingMode);
           const newTrack = newStream.getVideoTracks()[0];
-          if (state.senderPeer && newTrack) {
-            const sender = state.senderPeer.getSenders().find((s) => s.track && s.track.kind === 'video');
-            if (sender) await sender.replaceTrack(newTrack);
+          if (newTrack) {
+            const replaceTasks = Object.values(state.senderPeers).map((pc) => {
+              const sender = pc.getSenders().find((s) => s.track && s.track.kind === 'video');
+              return sender ? sender.replaceTrack(newTrack) : Promise.resolve();
+            });
+            await Promise.all(replaceTasks);
           }
           state.localStream.getTracks().forEach((t) => t.stop());
           state.localStream = newStream;
@@ -1706,9 +1633,6 @@
       }
     }
 
-    // =========================================================================
-    // 9. EASY 4-DIGIT ROOM & QR PAIRING + MANUAL WEBRTC FALLBACK
-    // =========================================================================
     const RTC_CONFIG = {
       iceServers: [
         { urls: 'stun:stun.l.google.com:19302' },
@@ -1761,6 +1685,7 @@
 
     function initReceiverRoomAndQr() {
       state.roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      state.monitorPeerId = `mon-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       updateRoomCodeLabels();
       startReceiverSignalingListener();
     }
@@ -1770,6 +1695,19 @@
       updateRoomCodeLabels();
       startReceiverSignalingListener();
       showToast(`新しいルーム番号「${state.roomCode}」を発行しました`);
+    }
+
+    function joinExistingReceiverRoom() {
+      const input = document.getElementById('rxJoinRoomInput');
+      const code = input ? input.value.trim() : '';
+      if (!/^\d{4}$/.test(code)) {
+        showToast('参加したい親モニターの4桁ルーム番号を入力してください', true);
+        return;
+      }
+      state.roomCode = code;
+      updateRoomCodeLabels();
+      startReceiverSignalingListener();
+      showToast(`ルーム「${code}」にサブモニターとして参加しました（複数台同時視聴）`);
     }
 
     function updateRoomCodeLabels() {
@@ -1789,42 +1727,204 @@
       showToast(`CAM ${slot} 接続用URLをコピーしました`);
     }
 
-    function startReceiverSignalingListener() {
-      const statusBadge = document.getElementById('rxSignalingStatus');
+    function cleanupReceiverSignaling() {
+      if (state.rxHostConn) {
+        try { state.rxHostConn.close(); } catch (e) {}
+        state.rxHostConn = null;
+      }
+      state.rxSubMonitorConns.forEach((c) => {
+        try { c.close(); } catch (e) {}
+      });
+      state.rxSubMonitorConns = [];
       if (state.rxSignalingPeer) {
         try { state.rxSignalingPeer.destroy(); } catch (e) {}
         state.rxSignalingPeer = null;
       }
+    }
+
+    function startReceiverSignalingListener() {
+      const statusBadge = document.getElementById('rxSignalingStatus');
+      cleanupReceiverSignaling();
+      state.isRoomHost = false;
 
       if (!isExternalWebSocketAllowed() || typeof Peer === 'undefined') {
         if (statusBadge) statusBadge.textContent = 'ローカル自動連携 / 手動コード待機OK';
         return;
       }
 
+      const hostPeerId = `judo-care-rx-${state.roomCode}`;
+      const updateHostBadge = () => {
+        if (!statusBadge) return;
+        const totalMons = 1 + state.rxSubMonitorConns.filter((c) => c && c.open).length;
+        statusBadge.textContent = `ルーム ${state.roomCode} 受信待機中（モニター${totalMons}台接続）`;
+      };
+
+      const attachIncomingConn = (conn) => {
+        conn.on('data', async (data) => {
+          if (!data || !data.type) return;
+
+          if (data.type === 'REGISTER_MONITOR') {
+            if (!state.rxSubMonitorConns.includes(conn)) {
+              state.rxSubMonitorConns.push(conn);
+            }
+            updateHostBadge();
+            conn.send({ type: 'MONITOR_REGISTERED', room: state.roomCode });
+            return;
+          }
+
+          if (data.type === 'CAMERA_READY' && (data.slot === 1 || data.slot === 2)) {
+            const reqPayload = {
+              type: 'REQUEST_MONITOR_OFFER',
+              slot: data.slot,
+              senderPeerId: conn.peer
+            };
+            createMonitorOfferForSender(data.slot, conn.peer, (offerSdp) => {
+              if (conn.open) {
+                conn.send({
+                  type: 'MONITOR_OFFER',
+                  slot: data.slot,
+                  monitorId: state.monitorPeerId,
+                  sdp: offerSdp
+                });
+              }
+            });
+            state.rxSubMonitorConns.forEach((subConn) => {
+              if (subConn && subConn.open) {
+                subConn.send(reqPayload);
+              }
+            });
+            return;
+          }
+
+          if (data.type === 'RELAY_MONITOR_OFFER' && data.senderPeerId) {
+            const targetSenderConn = state.rxSignalingPeer && state.rxSignalingPeer.connections[data.senderPeerId]
+              ? state.rxSignalingPeer.connections[data.senderPeerId].find((c) => c.open)
+              : null;
+            if (targetSenderConn) {
+              targetSenderConn.send({
+                type: 'MONITOR_OFFER',
+                slot: data.slot,
+                monitorId: data.monitorId,
+                sdp: data.sdp
+              });
+            }
+            return;
+          }
+
+          if (data.type === 'CAMERA_ANSWER' && data.sdp) {
+            if (data.monitorId === state.monitorPeerId) {
+              await applyMonitorAnswerFromSender(data.slot, data.sdp);
+            } else {
+              state.rxSubMonitorConns.forEach((subConn) => {
+                if (subConn && subConn.open) {
+                  subConn.send(data);
+                }
+              });
+            }
+            return;
+          }
+
+          if (data.type === 'EASY_OFFER' && (data.slot === 1 || data.slot === 2)) {
+            await handleIncomingEasyOffer(data.slot, data.sdp, (answerSdp) => {
+              conn.send({ type: 'EASY_ANSWER', slot: data.slot, sdp: answerSdp });
+            });
+          }
+        });
+
+        conn.on('close', () => {
+          state.rxSubMonitorConns = state.rxSubMonitorConns.filter((c) => c !== conn);
+          if (state.isRoomHost) updateHostBadge();
+        });
+      };
+
+      const connectAsSubMonitor = () => {
+        try {
+          const subPeer = new Peer(state.monitorPeerId, { debug: 0 });
+          state.rxSignalingPeer = subPeer;
+          subPeer.on('open', () => {
+            const hostConn = subPeer.connect(hostPeerId, { reliable: true });
+            state.rxHostConn = hostConn;
+            hostConn.on('open', () => {
+              if (statusBadge) statusBadge.textContent = `ルーム ${state.roomCode} 同時視聴中（サブモニター）`;
+              hostConn.send({ type: 'REGISTER_MONITOR', monitorId: state.monitorPeerId });
+            });
+            hostConn.on('data', async (data) => {
+              if (!data || !data.type) return;
+              if (data.type === 'REQUEST_MONITOR_OFFER') {
+                createMonitorOfferForSender(data.slot, data.senderPeerId, (offerSdp) => {
+                  if (hostConn.open) {
+                    hostConn.send({
+                      type: 'RELAY_MONITOR_OFFER',
+                      slot: data.slot,
+                      monitorId: state.monitorPeerId,
+                      senderPeerId: data.senderPeerId,
+                      sdp: offerSdp
+                    });
+                  }
+                });
+              } else if (data.type === 'CAMERA_ANSWER' && data.monitorId === state.monitorPeerId && data.sdp) {
+                await applyMonitorAnswerFromSender(data.slot, data.sdp);
+              }
+            });
+            hostConn.on('close', () => {
+              setTimeout(() => startReceiverSignalingListener(), 600);
+            });
+          });
+          subPeer.on('error', () => {
+            if (statusBadge) statusBadge.textContent = 'ローカル / 手動コード待機OK';
+          });
+        } catch (e) {
+          if (statusBadge) statusBadge.textContent = 'ローカル / 手動コード待機OK';
+        }
+      };
+
       try {
-        const peerId = `judo-care-rx-${state.roomCode}`;
-        const peer = new Peer(peerId, { debug: 0 });
+        const peer = new Peer(hostPeerId, { debug: 0 });
         state.rxSignalingPeer = peer;
 
         peer.on('open', () => {
-          if (statusBadge) statusBadge.textContent = `ルーム ${state.roomCode} 受信待機中`;
+          state.isRoomHost = true;
+          updateHostBadge();
         });
 
-        peer.on('connection', (conn) => {
-          conn.on('data', async (data) => {
-            if (data && data.type === 'EASY_OFFER' && (data.slot === 1 || data.slot === 2)) {
-              await handleIncomingEasyOffer(data.slot, data.sdp, (answerSdp) => {
-                conn.send({ type: 'EASY_ANSWER', slot: data.slot, sdp: answerSdp });
-              });
-            }
-          });
-        });
+        peer.on('connection', attachIncomingConn);
 
-        peer.on('error', () => {
-          if (statusBadge) statusBadge.textContent = 'ローカル / 手動コード待機OK';
+        peer.on('error', (err) => {
+          if (err && err.type === 'unavailable-id') {
+            try { peer.destroy(); } catch (e) {}
+            connectAsSubMonitor();
+          } else {
+            if (statusBadge) statusBadge.textContent = 'ローカル / 手動コード待機OK';
+          }
         });
       } catch (e) {
         if (statusBadge) statusBadge.textContent = 'ローカル / 手動コード待機OK';
+      }
+    }
+
+    async function createMonitorOfferForSender(slot, senderPeerId, sendOfferCallback) {
+      try {
+        const pc = setupReceiverPeerConnection(slot);
+        const offer = await pc.createOffer();
+        await pc.setLocalDescription(offer);
+        await waitForIceGathering(pc);
+        const encodedOffer = encodeSessionDescription(pc.localDescription || offer, 'offer', slot);
+        sendOfferCallback(encodedOffer);
+      } catch (err) {
+        console.warn('Monitor offer creation error:', err);
+      }
+    }
+
+    async function applyMonitorAnswerFromSender(slot, encodedAnswer) {
+      const pc = state.peers[slot];
+      if (!pc) return;
+      try {
+        if (pc.signalingState === 'have-local-offer') {
+          const ansObj = decodeSessionDescription(encodedAnswer);
+          await pc.setRemoteDescription(new RTCSessionDescription(ansObj));
+        }
+      } catch (err) {
+        console.warn('Monitor answer apply error:', err);
       }
     }
 
@@ -1941,37 +2041,61 @@
       }
 
       try {
+        clearInterval(state.txPollIntervalId);
         stopAllMediaTracks();
+        Object.keys(state.senderPeers).forEach((mid) => {
+          try { state.senderPeers[mid].close(); } catch (e) {}
+        });
+        state.senderPeers = {};
+
         const stream = await acquireCameraStreamWithFallback(state.facingMode);
         state.localStream = stream;
         dom.sourceVideo1.srcObject = stream;
         await dom.sourceVideo1.play();
 
-        if (state.senderPeer) {
-          try { state.senderPeer.close(); } catch (e) {}
-        }
-        const pc = new RTCPeerConnection(RTC_CONFIG);
-        state.senderPeer = pc;
-        stream.getTracks().forEach((track) => {
-          const sender = pc.addTrack(track, stream);
-          // Limit max WebRTC upload bitrate in Eco mode to reduce CPU/radio heat
-          if (CONFIG.ecoMode && sender && sender.getParameters && sender.setParameters) {
-            try {
-              const params = sender.getParameters();
-              if (!params.encodings) params.encodings = [{}];
-              params.encodings[0].maxBitrate = 1200000;
-              sender.setParameters(params).catch(() => {});
-            } catch (e) {}
+        const createSenderPeerForMonitor = async (monitorId, encodedOffer) => {
+          if (state.senderPeers[monitorId]) {
+            try { state.senderPeers[monitorId].close(); } catch (e) {}
           }
-        });
+          const pc = new RTCPeerConnection(RTC_CONFIG);
+          state.senderPeers[monitorId] = pc;
+          stream.getTracks().forEach((track) => {
+            const sender = pc.addTrack(track, stream);
+            if (CONFIG.ecoMode && sender && sender.getParameters && sender.setParameters) {
+              try {
+                const params = sender.getParameters();
+                if (!params.encodings) params.encodings = [{}];
+                params.encodings[0].maxBitrate = 1000000;
+                sender.setParameters(params).catch(() => {});
+              } catch (e) {}
+            }
+          });
 
-        const offer = await pc.createOffer();
-        await pc.setLocalDescription(offer);
-        await waitForIceGathering(pc);
-        const encodedOffer = encodeSessionDescription(pc.localDescription || offer, 'offer', slot);
+          pc.onconnectionstatechange = () => {
+            if (pc.connectionState === 'connected') {
+              const count = Object.values(state.senderPeers).filter((p) => p.connectionState === 'connected').length;
+              dom.headerSourceSubtitle.textContent = `カメラ配信モード（ルーム ${room} / CAM ${slot} → モニター${count}台同時配信中）`;
+            } else if (pc.connectionState === 'closed' || pc.connectionState === 'failed') {
+              delete state.senderPeers[monitorId];
+            }
+          };
 
-        // Send via BroadcastChannel (same browser tab) AND PeerJS (cross-device)
+          const offerObj = decodeSessionDescription(encodedOffer);
+          await pc.setRemoteDescription(new RTCSessionDescription(offerObj));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          await waitForIceGathering(pc);
+          return encodeSessionDescription(pc.localDescription || answer, 'answer', slot);
+        };
+
         if (sigChannel) {
+          const fallbackPc = new RTCPeerConnection(RTC_CONFIG);
+          state.senderPeers['local-tab'] = fallbackPc;
+          stream.getTracks().forEach((track) => fallbackPc.addTrack(track, stream));
+          const offer = await fallbackPc.createOffer();
+          await fallbackPc.setLocalDescription(offer);
+          await waitForIceGathering(fallbackPc);
+          const encodedOffer = encodeSessionDescription(fallbackPc.localDescription || offer, 'offer', slot);
           sigChannel.postMessage({ type: 'EASY_OFFER', room, slot, sdp: encodedOffer });
         }
 
@@ -1981,16 +2105,42 @@
           }
           const txPeer = new Peer({ debug: 0 });
           state.txSignalingPeer = txPeer;
-          txPeer.on('open', () => {
+
+          const connectToRoomHost = () => {
+            if (!state.localStream || !txPeer || txPeer.destroyed) return;
             const conn = txPeer.connect(`judo-care-rx-${room}`, { reliable: true });
+            state.txRoomConn = conn;
             conn.on('open', () => {
-              conn.send({ type: 'EASY_OFFER', slot, sdp: encodedOffer });
+              conn.send({ type: 'CAMERA_READY', slot });
             });
             conn.on('data', async (data) => {
-              if (data && data.type === 'EASY_ANSWER' && data.sdp) {
-                await applySenderEasyAnswer(data.sdp);
+              if (data && data.type === 'MONITOR_OFFER' && data.sdp && data.monitorId) {
+                const answerSdp = await createSenderPeerForMonitor(data.monitorId, data.sdp);
+                if (conn.open) {
+                  conn.send({
+                    type: 'CAMERA_ANSWER',
+                    slot,
+                    monitorId: data.monitorId,
+                    sdp: answerSdp
+                  });
+                }
               }
             });
+          };
+
+          txPeer.on('open', () => {
+            connectToRoomHost();
+            state.txPollIntervalId = setInterval(() => {
+              if (!state.localStream) {
+                clearInterval(state.txPollIntervalId);
+                return;
+              }
+              if (state.txRoomConn && state.txRoomConn.open) {
+                state.txRoomConn.send({ type: 'CAMERA_READY', slot });
+              } else {
+                connectToRoomHost();
+              }
+            }, 4000);
           });
         }
 
@@ -2001,28 +2151,28 @@
         resizeReviewCanvas();
         dom.btnFlipCamera.classList.remove('hidden');
         dom.senderSlotLabel.textContent = `CAM ${slot}`;
-        dom.headerSourceSubtitle.textContent = `カメラ配信モード（ルーム ${room} / CAM ${slot} 省電力送信中）`;
+        dom.headerSourceSubtitle.textContent = `カメラ配信モード（ルーム ${room} / CAM ${slot} 複数モニター同時配信待機中）`;
         startRealtimeMediaRecorder(stream, `JUDO_SENDER_CAM${slot}`);
         updateBroadcastControlUI();
         closeConnectionModal();
-        showToast(`ルーム ${room} (CAM ${slot}) へ省電力カメラ送信を開始しました`);
+        showToast(`ルーム ${room} (CAM ${slot}) へカメラ配信を開始しました（複数モニター同時視聴対応）`);
       } catch (err) {
         showToast(`カメラ送信開始エラー: ${err.message}`, true);
       }
     }
 
     async function applySenderEasyAnswer(encodedAnswer) {
-      if (!state.senderPeer) return;
+      const fallbackPc = state.senderPeers['local-tab'];
+      if (!fallbackPc) return;
       try {
-        if (state.senderPeer.signalingState === 'have-local-offer') {
+        if (fallbackPc.signalingState === 'have-local-offer') {
           const ansObj = decodeSessionDescription(encodedAnswer);
-          await state.senderPeer.setRemoteDescription(new RTCSessionDescription(ansObj));
+          await fallbackPc.setRemoteDescription(new RTCSessionDescription(ansObj));
           showToast(`モニターと自動接続完了しました（CAM ${state.senderSlot}）`);
         }
       } catch (e) {}
     }
 
-    // Manual Code Exchange Fallback Functions
     function encodeSessionDescription(desc, kind = '', slot = 1) {
       const payload = JSON.stringify({ type: desc.type, sdp: desc.sdp, kind, slot });
       return btoa(unescape(encodeURIComponent(payload)));
@@ -2183,9 +2333,6 @@
       }
     }
 
-    // =========================================================================
-    // 10. GOOGLE MEET & CLASSROOM MULTI-ROOM SCREEN CAPTURE
-    // =========================================================================
     function extractMeetUrl(rawText) {
       if (!rawText) return '';
       const match = rawText.match(/https?:\/\/meet\.google\.com\/[a-zA-Z0-9\-_?=&]+/i) ||
@@ -2371,9 +2518,6 @@
       `).join('');
     }
 
-    // =========================================================================
-    // 11. YOUTUBE LIVE / EMBEDDED DUAL PLAYER
-    // =========================================================================
     function parseYoutubeEmbedHtml(rawHtml) {
       if (!rawHtml || !rawHtml.trim()) return null;
       const trimmed = rawHtml.trim();
@@ -2582,9 +2726,6 @@
       return list;
     }
 
-    // =========================================================================
-    // 12. CAMERA VIEW SWITCHER, ZOOM/PAN & TRANSPORT / DELAY CONTROLS
-    // =========================================================================
     function setCameraViewMode(viewMode) {
       state.cameraViewMode = viewMode;
       updateCameraViewButtons();
@@ -2950,9 +3091,6 @@
       }
     }
 
-    // =========================================================================
-    // 13. SCRUBBER, TOUCH/MOUSE PAN & KEYBOARD SHORTCUTS
-    // =========================================================================
     function setupPanAndScrubberEvents() {
       const handleScrub = () => {
         if (!dom.timeshiftSlider) return;
@@ -3188,9 +3326,6 @@
       });
     }
 
-    // =========================================================================
-    // 14. REALISTIC 2-ANGLE JUDO MATCH DEMO GENERATOR
-    // =========================================================================
     function formatSecondsToClock(sec) {
       const hrs = String(Math.floor(sec / 3600)).padStart(2, '0');
       const mins = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
@@ -3286,13 +3421,9 @@
       ctx.fillText(`TC ${clockStr}`, width - 138, height - 17);
     }
 
-    // =========================================================================
-    // 15. MAIN RENDER & CAPTURE LOOP (POWER-OPTIMIZED)
-    // =========================================================================
     let lastUiUpdateTimestamp = 0;
 
     function mainRenderLoop(timestamp) {
-      // Skip heavy GPU rendering when tab/app is hidden in background
       if (document.hidden) {
         requestAnimationFrame(mainRenderLoop);
         return;
@@ -3302,7 +3433,6 @@
       const dtSec = Math.min(0.1, (timestamp - state.lastRenderTimestamp) / 1000);
       state.lastRenderTimestamp = timestamp;
 
-      // Throttle visual draw rate in Eco mode (e.g., 24fps vs 60fps; sender preview throttled to 12fps)
       const effectiveRenderFps = state.mode === 'sender' ? 12 : CONFIG.renderFps;
       const renderIntervalMs = 1000 / effectiveRenderFps;
       const shouldDrawFrame = (timestamp - state.lastDrawTimestamp) >= renderIntervalMs;
@@ -3331,7 +3461,6 @@
       const matchClockStr = formatSecondsToClock(nowSec);
       const captureIntervalMs = 1000 / CONFIG.fps;
 
-      // 1. Capture new frame into ring buffer (Skipped in 'sender' mode to save 80% CPU/battery)
       if (timestamp - state.lastCaptureTimestamp >= captureIntervalMs) {
         state.lastCaptureTimestamp = timestamp;
 
@@ -3377,11 +3506,9 @@
       }
       state.lastDrawTimestamp = timestamp;
 
-      // Throttle DOM updates to ~8Hz to avoid layout recalculations
       const shouldUpdateDom = (timestamp - lastUiUpdateTimestamp) >= 125;
       if (shouldUpdateDom) lastUiUpdateTimestamp = timestamp;
 
-      // 2. Advance Playhead & Render Viewport
       if (state.mode === 'sender') {
         if (shouldUpdateDom) dom.overlayTimecode.textContent = matchClockStr;
         drawFrameToReviewCanvas({ img1: null, img2: null, matchClock: matchClockStr });
