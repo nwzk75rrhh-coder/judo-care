@@ -257,23 +257,9 @@
           <span>LIVEに戻る</span>
         </button>
 
-        <!-- Sender Mode Fullscreen Overlay Info -->
-        <div id="senderOverlayBanner" class="hidden absolute inset-x-4 bottom-14 z-20 bg-emerald-950/90 border border-emerald-500/50 rounded-2xl p-3 backdrop-blur-md flex flex-col sm:flex-row items-center justify-between gap-2">
-          <div class="flex items-center gap-3">
-            <span class="w-3 h-3 rounded-full bg-emerald-400 live-dot"></span>
-            <div>
-              <div class="text-xs sm:text-sm font-bold text-emerald-200">カメラ映像をリアルタイム配信＆録画中（<span id="senderSlotLabel">CAM 1</span>）</div>
-              <div class="text-[11px] text-emerald-300/80">映像は配信と同時に端末へ自動録画されています。右上の「録画中・保存」でカメラロール等へ保存できます。</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="saveCurrentRecordingToDevice()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold whitespace-nowrap">
-              今すぐ動画保存
-            </button>
-            <button onclick="openConnectionModal()" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold whitespace-nowrap">
-              接続状態確認
-            </button>
-          </div>
+        <!-- Sender Mode Info (Hidden by default so camera preview remains unobstructed) -->
+        <div id="senderOverlayBanner" class="hidden">
+          <span id="senderSlotLabel">CAM 1</span>
         </div>
       </div>
 
@@ -1812,7 +1798,6 @@
         switchViewportToYoutube(false);
         resizeReviewCanvas();
         dom.btnFlipCamera.classList.remove('hidden');
-        dom.senderOverlayBanner.classList.remove('hidden');
         dom.senderSlotLabel.textContent = `CAM ${slot}`;
         dom.headerSourceSubtitle.textContent = `カメラ配信モード（ルーム ${room} / CAM ${slot} 送信＆録画中）`;
         startRealtimeMediaRecorder(stream, `JUDO_SENDER_CAM${slot}`);
@@ -1985,7 +1970,6 @@
         switchViewportToYoutube(false);
         resizeReviewCanvas();
         dom.btnFlipCamera.classList.remove('hidden');
-        dom.senderOverlayBanner.classList.remove('hidden');
         dom.senderSlotLabel.textContent = `CAM ${slot}`;
         dom.headerSourceSubtitle.textContent = `カメラ配信モード（CAM ${slot} 送信＆録画中）`;
         startRealtimeMediaRecorder(stream, `JUDO_SENDER_CAM${slot}`);
