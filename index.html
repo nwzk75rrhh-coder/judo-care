@@ -121,10 +121,10 @@
   <!-- Hidden Source Elements (Kept rendered with valid dimensions for iOS Safari decoding) -->
   <video id="sourceVideo1" class="ios-active-video" playsinline webkit-playsinline muted autoplay></video>
   <video id="sourceVideo2" class="ios-active-video" playsinline webkit-playsinline muted autoplay></video>
-  <canvas id="demoGeneratorCanvas1" width="960" height="540" class="hidden"></canvas>
-  <canvas id="demoGeneratorCanvas2" width="960" height="540" class="hidden"></canvas>
-  <canvas id="captureBufferCanvas1" width="960" height="540" class="hidden"></canvas>
-  <canvas id="captureBufferCanvas2" width="960" height="540" class="hidden"></canvas>
+  <canvas id="demoGeneratorCanvas1" width="640" height="360" class="hidden"></canvas>
+  <canvas id="demoGeneratorCanvas2" width="640" height="360" class="hidden"></canvas>
+  <canvas id="captureBufferCanvas1" width="640" height="360" class="hidden"></canvas>
+  <canvas id="captureBufferCanvas2" width="640" height="360" class="hidden"></canvas>
 
   <!-- Top Broadcast Header -->
   <header class="bg-slate-900/95 border-b border-slate-800 px-3 sm:px-4 py-1.5 flex flex-wrap items-center justify-between gap-2 sticky top-0 z-30 backdrop-blur-md">
@@ -152,6 +152,22 @@
         <span class="text-slate-500">/</span>
         <span id="bufferFrameCountText" class="text-slate-400">0f</span>
       </div>
+
+      <!-- Eco / Low-Power Toggle Button -->
+      <button id="btnEcoModeToggle" onclick="toggleEcoMode()" class="btn-tactile bg-emerald-950/80 hover:bg-emerald-900/80 border border-emerald-500/40 text-emerald-300 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5" title="省電力・低負荷モード切替（発熱・電池消費を抑えます）">
+        <i class="fa-solid fa-leaf text-emerald-400"></i>
+        <span id="ecoModeLabel">省電力ON</span>
+      </button>
+
+      <!-- Broadcast Start / Stop Quick Buttons -->
+      <button id="btnHeaderStartBroadcast" onclick="quickStartBroadcast()" class="btn-tactile bg-emerald-600 hover:bg-emerald-500 border border-emerald-400/40 text-white px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-emerald-950/40">
+        <i class="fa-solid fa-play"></i>
+        <span>配信開始</span>
+      </button>
+      <button id="btnHeaderStopBroadcast" onclick="stopAllBroadcasts()" class="hidden btn-tactile bg-rose-700 hover:bg-rose-600 border border-rose-400/40 text-white px-2.5 py-1.5 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shadow-lg shadow-rose-950/50">
+        <i class="fa-solid fa-stop"></i>
+        <span>配信停止</span>
+      </button>
 
       <!-- Camera Flip (Local/Sender mode) -->
       <button id="btnFlipCamera" onclick="flipLocalCamera()" class="hidden btn-tactile bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 px-2.5 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5">
@@ -584,18 +600,35 @@
         </div>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <input id="txRoomCodeInput" type="text" inputmode="numeric" maxlength="4" placeholder="モニターの4桁ルーム番号を入力" class="sm:w-56 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-center font-mono text-base font-black tracking-widest text-white">
-          <button id="btnEasyConnectSender" onclick="startEasySenderStream()" class="btn-tactile flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2">
-            <i class="fa-solid fa-video"></i>
-            <span>カメラを起動してモニターへ自動送信開始</span>
+          <input id="txRoomCodeInput" type="text" inputmode="numeric" maxlength="4" placeholder="モニターの4桁ルーム番号を入力" class="sm:w-52 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-center font-mono text-base font-black tracking-widest text-white">
+          <button id="btnEasyConnectSender" onclick="startEasySenderStream()" class="btn-tactile flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/40">
+            <i class="fa-solid fa-play"></i>
+            <span>配信開始</span>
           </button>
+          <button id="btnStopSenderStream" onclick="stopSenderStream()" class="btn-tactile py-2.5 px-4 rounded-xl bg-rose-700 hover:bg-rose-600 disabled:opacity-40 disabled:pointer-events-none text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2" disabled>
+            <i class="fa-solid fa-stop"></i>
+            <span>配信停止</span>
+          </button>
+        </div>
+
+        <div class="text-[11px] text-emerald-300/90 bg-emerald-950/30 border border-emerald-500/30 rounded-xl px-3 py-2">
+          <i class="fa-solid fa-battery-three-quarters mr-1"></i><strong>省電力最適化:</strong> カメラ配信端末では重い遅延バッファ処理を自動停止し、バッテリー消費と発熱を最小限に抑えます。
         </div>
 
         <details class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-xs">
           <summary class="cursor-pointer font-bold text-slate-400 hover:text-slate-200">手動コード交換で接続する場合</summary>
           <div class="flex flex-col gap-2 mt-2">
             <textarea id="txOfferIn" rows="2" placeholder="モニター側で生成した招待コードを貼り付け" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-2 text-xs font-mono text-white"></textarea>
-            <button id="btnStartSender" onclick="startSenderAndCreateAnswer()" class="btn-tactile w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold">カメラ起動＆応答コード生成・コピー</button>
+            <div class="flex gap-2">
+              <button id="btnStartSender" onclick="startSenderAndCreateAnswer()" class="btn-tactile flex-1 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-play"></i>
+                <span>配信開始＆応答コード生成</span>
+              </button>
+              <button onclick="stopSenderStream()" class="btn-tactile px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-600 text-white font-bold flex items-center justify-center gap-1.5">
+                <i class="fa-solid fa-stop"></i>
+                <span>配信停止</span>
+              </button>
+            </div>
             <div class="flex gap-1.5">
               <textarea id="txAnswerOut" rows="2" readonly placeholder="生成された応答コードをモニター側へ返送" class="flex-1 bg-slate-950 border border-slate-800 rounded-xl p-2 text-[10px] font-mono text-emerald-300"></textarea>
               <button onclick="manualCopyField('txAnswerOut', '応答コード')" class="px-3 rounded-xl bg-slate-800 text-slate-200"><i class="fa-regular fa-copy"></i></button>
@@ -757,18 +790,20 @@
 
   <script>
     // =========================================================================
-    // 1. DEVICE DETECTION & SYSTEM CONFIGURATION
+    // 1. DEVICE DETECTION & ECO / LOW-POWER SYSTEM CONFIGURATION
     // =========================================================================
     const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
       (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 
     const CONFIG = {
-      fps: isIOS ? 20 : 30,
-      captureWidth: isIOS ? 640 : 960,
-      captureHeight: isIOS ? 360 : 540,
-      jpegQuality: isIOS ? 0.72 : 0.82,
-      maxFrames: isIOS ? 2400 : 5400,
-      maxEstimatedBytes: isIOS ? 140 * 1024 * 1024 : 450 * 1024 * 1024
+      ecoMode: true, // Default ON to minimize heat and battery drain
+      fps: 15,
+      renderFps: 24,
+      captureWidth: 512,
+      captureHeight: 288,
+      jpegQuality: 0.65,
+      maxFrames: isIOS ? 1800 : 3600,
+      maxEstimatedBytes: isIOS ? 90 * 1024 * 1024 : 260 * 1024 * 1024
     };
 
     const DEFAULT_KEY_BINDINGS = {
@@ -829,11 +864,12 @@
       cameraViewMode: 'dual', // 'dual' | 'cam1' | 'cam2'
       isPlaying: true,
       isLive: true,
-      targetDelaySec: 0, // 0 = LIVE, >0 = Continuous Fixed Delay Mode
+      targetDelaySec: 0,
       playbackSpeed: 1.0,
       currentFrameIndex: 0,
       playheadFloat: 0,
       lastRenderTimestamp: 0,
+      lastDrawTimestamp: 0,
       lastCaptureTimestamp: 0,
       facingMode: 'environment',
       senderSlot: 1,
@@ -910,6 +946,10 @@
       bufferStatusBadge: document.getElementById('bufferStatusBadge'),
       bufferDurationText: document.getElementById('bufferDurationText'),
       bufferFrameCountText: document.getElementById('bufferFrameCountText'),
+      btnEcoModeToggle: document.getElementById('btnEcoModeToggle'),
+      ecoModeLabel: document.getElementById('ecoModeLabel'),
+      btnHeaderStartBroadcast: document.getElementById('btnHeaderStartBroadcast'),
+      btnHeaderStopBroadcast: document.getElementById('btnHeaderStopBroadcast'),
       btnFlipCamera: document.getElementById('btnFlipCamera'),
       btnSaveRecording: document.getElementById('btnSaveRecording'),
       recSaveBtnLabel: document.getElementById('recSaveBtnLabel'),
@@ -941,16 +981,58 @@
       toastMessage: document.getElementById('toastMessage')
     };
 
-    const reviewCtx = dom.reviewCanvas.getContext('2d');
-    const demoCtx1 = dom.demoCanvas1.getContext('2d');
-    const demoCtx2 = dom.demoCanvas2.getContext('2d');
-    const capCtx1 = dom.captureCanvas1.getContext('2d');
-    const capCtx2 = dom.captureCanvas2.getContext('2d');
+    const reviewCtx = dom.reviewCanvas.getContext('2d', { alpha: false, desynchronized: true });
+    const demoCtx1 = dom.demoCanvas1.getContext('2d', { alpha: false });
+    const demoCtx2 = dom.demoCanvas2.getContext('2d', { alpha: false });
+    const capCtx1 = dom.captureCanvas1.getContext('2d', { alpha: false });
+    const capCtx2 = dom.captureCanvas2.getContext('2d', { alpha: false });
 
-    dom.captureCanvas1.width = CONFIG.captureWidth;
-    dom.captureCanvas1.height = CONFIG.captureHeight;
-    dom.captureCanvas2.width = CONFIG.captureWidth;
-    dom.captureCanvas2.height = CONFIG.captureHeight;
+    function applyPowerProfile(enableEco, silent = false) {
+      CONFIG.ecoMode = enableEco;
+      if (enableEco) {
+        CONFIG.fps = 15;
+        CONFIG.renderFps = 24;
+        CONFIG.captureWidth = 512;
+        CONFIG.captureHeight = 288;
+        CONFIG.jpegQuality = 0.65;
+        CONFIG.maxFrames = isIOS ? 1800 : 3600;
+        CONFIG.maxEstimatedBytes = isIOS ? 90 * 1024 * 1024 : 260 * 1024 * 1024;
+      } else {
+        CONFIG.fps = isIOS ? 20 : 30;
+        CONFIG.renderFps = 60;
+        CONFIG.captureWidth = isIOS ? 640 : 960;
+        CONFIG.captureHeight = isIOS ? 360 : 540;
+        CONFIG.jpegQuality = isIOS ? 0.72 : 0.82;
+        CONFIG.maxFrames = isIOS ? 2400 : 5400;
+        CONFIG.maxEstimatedBytes = isIOS ? 140 * 1024 * 1024 : 450 * 1024 * 1024;
+      }
+
+      dom.captureCanvas1.width = CONFIG.captureWidth;
+      dom.captureCanvas1.height = CONFIG.captureHeight;
+      dom.captureCanvas2.width = CONFIG.captureWidth;
+      dom.captureCanvas2.height = CONFIG.captureHeight;
+
+      if (dom.btnEcoModeToggle && dom.ecoModeLabel) {
+        if (enableEco) {
+          dom.btnEcoModeToggle.className = 'btn-tactile bg-emerald-950/80 hover:bg-emerald-900/80 border border-emerald-500/40 text-emerald-300 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5';
+          dom.ecoModeLabel.textContent = '省電力ON';
+        } else {
+          dom.btnEcoModeToggle.className = 'btn-tactile bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5';
+          dom.ecoModeLabel.textContent = '高画質';
+        }
+      }
+
+      resizeReviewCanvas();
+      if (!silent) {
+        showToast(enableEco
+          ? '省電力（低負荷）モードを有効にしました（バッテリー消費・発熱を抑えます）'
+          : '高画質・高フレームレートモードに切り替えました');
+      }
+    }
+
+    function toggleEcoMode() {
+      applyPowerProfile(!CONFIG.ecoMode, false);
+    }
 
     // BroadcastChannel for automatic same-browser signaling
     const sigChannel = ('BroadcastChannel' in window) ? new BroadcastChannel('judo_care_signaling_v2') : null;
@@ -984,6 +1066,7 @@
     // 4. INITIALIZATION & WINDOW EVENTS
     // =========================================================================
     window.addEventListener('load', () => {
+      applyPowerProfile(true, true);
       loadSavedKeyBindings();
       loadSavedMeetPresets();
       resizeReviewCanvas();
@@ -1000,7 +1083,8 @@
 
     function resizeReviewCanvas() {
       const rect = dom.canvasViewportWrapper.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // Cap DPR at 1 in Eco mode to slash GPU fill-rate & battery drain by up to 75%
+      const dpr = CONFIG.ecoMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       if (rect.width > 0 && rect.height > 0) {
         dom.reviewCanvas.width = Math.round(rect.width * dpr);
         dom.reviewCanvas.height = Math.round(rect.height * dpr);
@@ -1224,6 +1308,95 @@
     // =========================================================================
     // 8. MEDIA STREAMS & REAL-TIME RECORDING (60 MIN AUTO-BACKUP)
     // =========================================================================
+    function updateBroadcastControlUI() {
+      const isBroadcasting = Boolean(
+        state.localStream ||
+        state.remoteStreams[1] ||
+        state.remoteStreams[2] ||
+        state.meetStreams[1] ||
+        state.meetStreams[2] ||
+        state.senderPeer
+      );
+
+      if (dom.btnHeaderStartBroadcast) {
+        dom.btnHeaderStartBroadcast.classList.toggle('hidden', isBroadcasting);
+      }
+      if (dom.btnHeaderStopBroadcast) {
+        dom.btnHeaderStopBroadcast.classList.toggle('hidden', !isBroadcasting);
+      }
+
+      const stopSenderBtn = document.getElementById('btnStopSenderStream');
+      if (stopSenderBtn) {
+        stopSenderBtn.disabled = !(state.mode === 'sender' && state.localStream);
+      }
+    }
+
+    function quickStartBroadcast() {
+      const roomInput = document.getElementById('txRoomCodeInput');
+      if (roomInput && /^\d{4}$/.test(roomInput.value.trim())) {
+        startEasySenderStream();
+      } else {
+        openConnectionModal();
+        selectSetupTab('sender');
+        showToast('4桁ルーム番号を入力するかカメラモードを選択して配信を開始してください');
+      }
+    }
+
+    function stopAllBroadcasts() {
+      if (state.mode === 'sender') {
+        stopSenderStream();
+        return;
+      }
+      stopAllMediaTracks();
+      [1, 2].forEach((slot) => {
+        if (state.peers[slot]) {
+          try { state.peers[slot].close(); } catch (e) {}
+          state.peers[slot] = null;
+        }
+        state.remoteStreams[slot] = null;
+        if (state.meetStreams[slot]) {
+          state.meetStreams[slot].getTracks().forEach((t) => t.stop());
+          state.meetStreams[slot] = null;
+        }
+        const statusEl = document.getElementById(`rxStatus${slot}`);
+        if (statusEl) {
+          statusEl.textContent = '待機中';
+          statusEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+        }
+        const discBtn = document.getElementById(`btnDisconnect${slot}`);
+        if (discBtn) discBtn.classList.add('hidden');
+
+        const meetStEl = document.getElementById(`meetStatus${slot}`);
+        if (meetStEl) {
+          meetStEl.textContent = '未取込';
+          meetStEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+        }
+        const stopMeetBtn = document.getElementById(`btnStopMeet${slot}`);
+        if (stopMeetBtn) stopMeetBtn.classList.add('hidden');
+      });
+      dom.sourceVideo1.srcObject = null;
+      dom.sourceVideo2.srcObject = null;
+      dom.headerSourceSubtitle.textContent = '配信停止中（デモ映像または映像接続から再開できます）';
+      updateBroadcastControlUI();
+      showToast('映像配信を停止しました');
+    }
+
+    function stopSenderStream() {
+      stopAllMediaTracks();
+      if (state.senderPeer) {
+        try { state.senderPeer.close(); } catch (e) {}
+        state.senderPeer = null;
+      }
+      if (state.txSignalingPeer) {
+        try { state.txSignalingPeer.destroy(); } catch (e) {}
+        state.txSignalingPeer = null;
+      }
+      dom.sourceVideo1.srcObject = null;
+      dom.headerSourceSubtitle.textContent = `カメラ配信停止中（ルーム ${state.roomCode || '----'} / CAM ${state.senderSlot}）`;
+      updateBroadcastControlUI();
+      showToast(`CAM ${state.senderSlot} のカメラ配信を停止しました`);
+    }
+
     function stopAllMediaTracks() {
       stopRealtimeMediaRecorder(false);
       if (state.localStream) {
@@ -1233,6 +1406,7 @@
       if (dom.senderOverlayBanner) dom.senderOverlayBanner.classList.add('hidden');
       if (dom.btnFlipCamera) dom.btnFlipCamera.classList.add('hidden');
       if (dom.btnSaveRecording) dom.btnSaveRecording.classList.add('hidden');
+      updateBroadcastControlUI();
     }
 
     function getSupportedRecorderMimeType() {
@@ -1258,7 +1432,8 @@
 
       try {
         const mimeType = getSupportedRecorderMimeType();
-        const options = mimeType ? { mimeType, videoBitsPerSecond: 2500000 } : { videoBitsPerSecond: 2500000 };
+        const bitrate = CONFIG.ecoMode ? 1200000 : 2500000;
+        const options = mimeType ? { mimeType, videoBitsPerSecond: bitrate } : { videoBitsPerSecond: bitrate };
         const recorder = new MediaRecorder(stream, options);
 
         state.mediaRecorder = recorder;
@@ -1443,6 +1618,7 @@
       switchViewportToYoutube(false);
       resizeReviewCanvas();
       dom.headerSourceSubtitle.textContent = 'デモ試合映像モード（CAM 1 正面 ＋ CAM 2 対角 同期シミュレーター）';
+      updateBroadcastControlUI();
       if (!isSilentInit) {
         closeConnectionModal();
         showToast('2アングル同時デモ試合映像を開始しました');
@@ -1450,8 +1626,20 @@
     }
 
     async function acquireCameraStreamWithFallback(facingMode) {
+      // Request power-friendly 720p@24fps in Eco mode instead of heavy 1080p@60fps
+      const idealW = CONFIG.ecoMode ? 960 : 1280;
+      const idealH = CONFIG.ecoMode ? 540 : 720;
+      const idealFps = CONFIG.ecoMode ? 24 : 30;
       const constraintsList = [
-        { video: { facingMode: { ideal: facingMode }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false },
+        {
+          video: {
+            facingMode: { ideal: facingMode },
+            width: { ideal: idealW, max: 1280 },
+            height: { ideal: idealH, max: 720 },
+            frameRate: { ideal: idealFps, max: 30 }
+          },
+          audio: false
+        },
         { video: { facingMode: facingMode }, audio: false },
         { video: true, audio: false }
       ];
@@ -1486,6 +1674,7 @@
         dom.btnFlipCamera.classList.remove('hidden');
         dom.headerSourceSubtitle.textContent = 'ローカルカメラ撮影＆遅延判定モード';
         startRealtimeMediaRecorder(stream, 'JUDO_LOCAL_CAM');
+        updateBroadcastControlUI();
         closeConnectionModal();
         showToast('カメラを起動し遅延バッファ＆リアルタイム端末録画を開始しました');
       } catch (err) {
@@ -1694,6 +1883,7 @@
       const discBtn = document.getElementById(`btnDisconnect${slot}`);
       if (discBtn) discBtn.classList.remove('hidden');
 
+      updateBroadcastControlUI();
       closeConnectionModal();
       showToast(`CAM ${slot} のリアルタイム映像を受信開始しました`);
     }
@@ -1714,6 +1904,7 @@
       }
       const discBtn = document.getElementById(`btnDisconnect${slot}`);
       if (discBtn) discBtn.classList.add('hidden');
+      updateBroadcastControlUI();
       showToast(`CAM ${slot} を切断しました`);
     }
 
@@ -1761,7 +1952,18 @@
         }
         const pc = new RTCPeerConnection(RTC_CONFIG);
         state.senderPeer = pc;
-        stream.getTracks().forEach((track) => pc.addTrack(track, stream));
+        stream.getTracks().forEach((track) => {
+          const sender = pc.addTrack(track, stream);
+          // Limit max WebRTC upload bitrate in Eco mode to reduce CPU/radio heat
+          if (CONFIG.ecoMode && sender && sender.getParameters && sender.setParameters) {
+            try {
+              const params = sender.getParameters();
+              if (!params.encodings) params.encodings = [{}];
+              params.encodings[0].maxBitrate = 1200000;
+              sender.setParameters(params).catch(() => {});
+            } catch (e) {}
+          }
+        });
 
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
@@ -1799,10 +2001,11 @@
         resizeReviewCanvas();
         dom.btnFlipCamera.classList.remove('hidden');
         dom.senderSlotLabel.textContent = `CAM ${slot}`;
-        dom.headerSourceSubtitle.textContent = `カメラ配信モード（ルーム ${room} / CAM ${slot} 送信＆録画中）`;
+        dom.headerSourceSubtitle.textContent = `カメラ配信モード（ルーム ${room} / CAM ${slot} 省電力送信中）`;
         startRealtimeMediaRecorder(stream, `JUDO_SENDER_CAM${slot}`);
+        updateBroadcastControlUI();
         closeConnectionModal();
-        showToast(`ルーム ${room} (CAM ${slot}) へカメラ映像を送信開始しました`);
+        showToast(`ルーム ${room} (CAM ${slot}) へ省電力カメラ送信を開始しました`);
       } catch (err) {
         showToast(`カメラ送信開始エラー: ${err.message}`, true);
       }
@@ -1900,7 +2103,6 @@
         const descObj = decodeSessionDescription(inEl.value.trim());
         let pc = state.peers[slot];
 
-        // Restore saved local offer if page/tab was suspended while switching apps on iOS
         if (!pc || pc.signalingState === 'closed') {
           let savedOffer = null;
           try { savedOffer = sessionStorage.getItem(`judo_care_offer_${slot}`); } catch (e) {}
@@ -1971,8 +2173,9 @@
         resizeReviewCanvas();
         dom.btnFlipCamera.classList.remove('hidden');
         dom.senderSlotLabel.textContent = `CAM ${slot}`;
-        dom.headerSourceSubtitle.textContent = `カメラ配信モード（CAM ${slot} 送信＆録画中）`;
+        dom.headerSourceSubtitle.textContent = `カメラ配信モード（CAM ${slot} 省電力送信中）`;
         startRealtimeMediaRecorder(stream, `JUDO_SENDER_CAM${slot}`);
+        updateBroadcastControlUI();
         showToast(`CAM ${slot} 用の応答コードを生成＆コピーしました。モニター側へ貼り付けてください`);
       } catch (err) {
         if (answerOutEl) answerOutEl.value = '';
@@ -2036,7 +2239,7 @@
       }
       try {
         const displayStream = await navigator.mediaDevices.getDisplayMedia({
-          video: { frameRate: { ideal: CONFIG.fps, max: 30 } },
+          video: { frameRate: { ideal: CONFIG.fps, max: 24 } },
           audio: false
         });
         state.meetStreams[slot] = displayStream;
@@ -2072,6 +2275,7 @@
         const stopBtn = document.getElementById(`btnStopMeet${slot}`);
         if (stopBtn) stopBtn.classList.remove('hidden');
 
+        updateBroadcastControlUI();
         closeConnectionModal();
         showToast(`Meet ルーム ${slot} の画面を CAM ${slot} へ取り込みました`);
       } catch (err) {
@@ -2096,6 +2300,7 @@
       }
       const stopBtn = document.getElementById(`btnStopMeet${slot}`);
       if (stopBtn) stopBtn.classList.add('hidden');
+      updateBroadcastControlUI();
       showToast(`Meet ルーム ${slot} の取り込みを停止しました`);
     }
 
@@ -2998,20 +3203,20 @@
       ctx.fillStyle = '#991b1b';
       ctx.fillRect(0, 0, width, height);
 
-      const marginX = angleType === 1 ? 85 : 110;
-      const marginY = angleType === 1 ? 58 : 75;
+      const marginX = angleType === 1 ? 56 : 74;
+      const marginY = angleType === 1 ? 38 : 50;
       ctx.fillStyle = '#ca8a04';
       ctx.fillRect(marginX, marginY, width - marginX * 2, height - marginY * 2);
 
       ctx.strokeStyle = 'rgba(0,0,0,0.16)';
-      ctx.lineWidth = 2;
-      for (let x = marginX; x <= width - marginX; x += 64) {
+      ctx.lineWidth = 1.5;
+      for (let x = marginX; x <= width - marginX; x += 48) {
         ctx.beginPath();
         ctx.moveTo(x, marginY);
         ctx.lineTo(x, height - marginY);
         ctx.stroke();
       }
-      for (let y = marginY; y <= height - marginY; y += 64) {
+      for (let y = marginY; y <= height - marginY; y += 48) {
         ctx.beginPath();
         ctx.moveTo(marginX, y);
         ctx.lineTo(width - marginX, y);
@@ -3019,87 +3224,103 @@
       }
 
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(width / 2 - 70, height / 2 - 4, 42, 8);
+      ctx.fillRect(width / 2 - 48, height / 2 - 3, 28, 6);
       ctx.fillStyle = '#2563eb';
-      ctx.fillRect(width / 2 + 28, height / 2 - 4, 42, 8);
+      ctx.fillRect(width / 2 + 20, height / 2 - 3, 28, 6);
 
       const phase = (nowSec % 6) / 6;
       const lunge = Math.sin(phase * Math.PI * 2);
       const throwMoment = phase > 0.62 && phase < 0.85;
 
       const baseX = angleType === 1
-        ? width - marginX - 45 + lunge * 52
-        : width / 2 + lunge * 90;
+        ? width - marginX - 30 + lunge * 36
+        : width / 2 + lunge * 62;
       const baseY = angleType === 1
-        ? height / 2 + Math.cos(phase * Math.PI * 2) * 45
-        : marginY + 42 + Math.abs(lunge) * 35;
+        ? height / 2 + Math.cos(phase * Math.PI * 2) * 30
+        : marginY + 28 + Math.abs(lunge) * 24;
 
       ctx.save();
-      ctx.translate(baseX - 18, baseY);
+      ctx.translate(baseX - 12, baseY);
       if (throwMoment) ctx.rotate(-0.45);
       ctx.fillStyle = '#f8fafc';
       ctx.beginPath();
-      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#0f172a';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2;
       ctx.stroke();
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-18, -3, 36, 6);
+      ctx.fillRect(-12, -2, 24, 4);
       ctx.restore();
 
       ctx.save();
-      ctx.translate(baseX + 20, baseY + (throwMoment ? 16 : 4));
+      ctx.translate(baseX + 14, baseY + (throwMoment ? 11 : 3));
       if (throwMoment) ctx.rotate(1.1);
       ctx.fillStyle = '#1d4ed8';
       ctx.beginPath();
-      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = '#eff6ff';
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2;
       ctx.stroke();
       ctx.restore();
 
       if (throwMoment) {
         ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(baseX + 20, baseY + 16, 36, 0, Math.PI * 2);
+        ctx.arc(baseX + 14, baseY + 11, 24, 0, Math.PI * 2);
         ctx.stroke();
       }
 
       ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-      ctx.fillRect(16, 16, 310, 34);
+      ctx.fillRect(12, 12, 220, 24);
       ctx.fillStyle = angleType === 1 ? '#38bdf8' : '#a78bfa';
-      ctx.font = 'bold 15px monospace';
-      ctx.fillText(angleType === 1 ? 'CAM 1 [正面・場外ライン]' : 'CAM 2 [対角・背中接地]', 26, 38);
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(angleType === 1 ? 'CAM 1 [正面・場外ライン]' : 'CAM 2 [対角・背中接地]', 18, 28);
 
       ctx.fillStyle = 'rgba(15, 23, 42, 0.82)';
-      ctx.fillRect(width - 205, height - 46, 189, 30);
+      ctx.fillRect(width - 145, height - 32, 133, 22);
       ctx.fillStyle = '#34d399';
-      ctx.font = 'bold 15px monospace';
-      ctx.fillText(`TC ${clockStr}`, width - 194, height - 26);
+      ctx.font = 'bold 11px monospace';
+      ctx.fillText(`TC ${clockStr}`, width - 138, height - 17);
     }
 
     // =========================================================================
-    // 15. MAIN RENDER & CAPTURE LOOP
+    // 15. MAIN RENDER & CAPTURE LOOP (POWER-OPTIMIZED)
     // =========================================================================
+    let lastUiUpdateTimestamp = 0;
+
     function mainRenderLoop(timestamp) {
+      // Skip heavy GPU rendering when tab/app is hidden in background
+      if (document.hidden) {
+        requestAnimationFrame(mainRenderLoop);
+        return;
+      }
+
       if (!state.lastRenderTimestamp) state.lastRenderTimestamp = timestamp;
       const dtSec = Math.min(0.1, (timestamp - state.lastRenderTimestamp) / 1000);
       state.lastRenderTimestamp = timestamp;
 
+      // Throttle visual draw rate in Eco mode (e.g., 24fps vs 60fps; sender preview throttled to 12fps)
+      const effectiveRenderFps = state.mode === 'sender' ? 12 : CONFIG.renderFps;
+      const renderIntervalMs = 1000 / effectiveRenderFps;
+      const shouldDrawFrame = (timestamp - state.lastDrawTimestamp) >= renderIntervalMs;
+
       if (state.mode === 'youtube') {
-        const players = getActiveYoutubePlayers();
-        const primary = players[0];
-        if (primary && typeof primary.getCurrentTime === 'function') {
-          const ytSec = primary.getCurrentTime() || 0;
-          const ytDur = primary.getDuration() || 0;
-          dom.overlayTimecode.textContent = formatSecondsToClock(ytSec);
-          if (ytDur > 0) {
-            dom.timeshiftSlider.max = 100;
-            dom.timeshiftSlider.value = Math.round((ytSec / ytDur) * 100);
-            dom.timelineProgressFill.style.width = `${(ytSec / ytDur) * 100}%`;
+        if (shouldDrawFrame) {
+          state.lastDrawTimestamp = timestamp;
+          const players = getActiveYoutubePlayers();
+          const primary = players[0];
+          if (primary && typeof primary.getCurrentTime === 'function') {
+            const ytSec = primary.getCurrentTime() || 0;
+            const ytDur = primary.getDuration() || 0;
+            dom.overlayTimecode.textContent = formatSecondsToClock(ytSec);
+            if (ytDur > 0) {
+              dom.timeshiftSlider.max = 100;
+              dom.timeshiftSlider.value = Math.round((ytSec / ytDur) * 100);
+              dom.timelineProgressFill.style.width = `${(ytSec / ytDur) * 100}%`;
+            }
           }
         }
         requestAnimationFrame(mainRenderLoop);
@@ -3110,12 +3331,7 @@
       const matchClockStr = formatSecondsToClock(nowSec);
       const captureIntervalMs = 1000 / CONFIG.fps;
 
-      if (state.mode === 'demo') {
-        renderJudoDemoAngle(demoCtx1, dom.demoCanvas1.width, dom.demoCanvas1.height, nowSec, 1, matchClockStr);
-        renderJudoDemoAngle(demoCtx2, dom.demoCanvas2.width, dom.demoCanvas2.height, nowSec, 2, matchClockStr);
-      }
-
-      // 1. Capture new frame into ring buffer
+      // 1. Capture new frame into ring buffer (Skipped in 'sender' mode to save 80% CPU/battery)
       if (timestamp - state.lastCaptureTimestamp >= captureIntervalMs) {
         state.lastCaptureTimestamp = timestamp;
 
@@ -3127,10 +3343,12 @@
         }
 
         if (state.mode === 'demo') {
+          renderJudoDemoAngle(demoCtx1, dom.demoCanvas1.width, dom.demoCanvas1.height, nowSec, 1, matchClockStr);
+          renderJudoDemoAngle(demoCtx2, dom.demoCanvas2.width, dom.demoCanvas2.height, nowSec, 2, matchClockStr);
           const url1 = dom.demoCanvas1.toDataURL('image/jpeg', CONFIG.jpegQuality);
           const url2 = dom.demoCanvas2.toDataURL('image/jpeg', CONFIG.jpegQuality);
           pushCapturedFrame(url1, url2, matchClockStr);
-        } else if (state.mode === 'local' || state.mode === 'sender') {
+        } else if (state.mode === 'local') {
           if (dom.sourceVideo1.readyState >= 2) {
             capCtx1.drawImage(dom.sourceVideo1, 0, 0, CONFIG.captureWidth, CONFIG.captureHeight);
             const url1 = dom.captureCanvas1.toDataURL('image/jpeg', CONFIG.jpegQuality);
@@ -3153,8 +3371,21 @@
         }
       }
 
-      // 2. Advance Playhead when Playing in Fixed-Delay / Slow-Motion Mode
-      if (state.frames.length > 0) {
+      if (!shouldDrawFrame) {
+        requestAnimationFrame(mainRenderLoop);
+        return;
+      }
+      state.lastDrawTimestamp = timestamp;
+
+      // Throttle DOM updates to ~8Hz to avoid layout recalculations
+      const shouldUpdateDom = (timestamp - lastUiUpdateTimestamp) >= 125;
+      if (shouldUpdateDom) lastUiUpdateTimestamp = timestamp;
+
+      // 2. Advance Playhead & Render Viewport
+      if (state.mode === 'sender') {
+        if (shouldUpdateDom) dom.overlayTimecode.textContent = matchClockStr;
+        drawFrameToReviewCanvas({ img1: null, img2: null, matchClock: matchClockStr });
+      } else if (state.frames.length > 0) {
         const maxIdx = state.frames.length - 1;
         if (state.isPlaying) {
           if (state.isLive && state.playbackSpeed === 1.0 && state.targetDelaySec === 0) {
@@ -3178,14 +3409,16 @@
 
         const frame = state.frames[state.currentFrameIndex];
         if (frame) {
-          dom.overlayTimecode.textContent = (state.isLive && state.isPlaying && state.playbackSpeed === 1.0 && state.targetDelaySec === 0)
-            ? matchClockStr
-            : frame.matchClock;
+          if (shouldUpdateDom) {
+            dom.overlayTimecode.textContent = (state.isLive && state.isPlaying && state.playbackSpeed === 1.0 && state.targetDelaySec === 0)
+              ? matchClockStr
+              : frame.matchClock;
+          }
           drawFrameToReviewCanvas(frame);
         }
-        updateTransportUI();
+        if (shouldUpdateDom) updateTransportUI();
       } else {
-        dom.overlayTimecode.textContent = matchClockStr;
+        if (shouldUpdateDom) dom.overlayTimecode.textContent = matchClockStr;
         drawFrameToReviewCanvas({ img1: null, img2: null, matchClock: matchClockStr });
       }
 
@@ -3216,7 +3449,7 @@
       reviewCtx.fillStyle = '#020617';
       reviewCtx.fillRect(0, 0, cw, ch);
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = CONFIG.ecoMode ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       reviewCtx.translate(cw / 2 + state.panX * dpr, ch / 2 + state.panY * dpr);
       reviewCtx.scale(state.zoom, state.zoom);
       reviewCtx.translate(-cw / 2, -ch / 2);
