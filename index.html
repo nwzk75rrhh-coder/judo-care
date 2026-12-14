@@ -45,15 +45,17 @@
       padding-right: env(safe-area-inset-right);
     }
 
+    /* iPadOS Safariがバックグラウンド/非表示判定してデコードを停止するのを防ぐ設定 */
     .ios-active-video {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 64px;
-      height: 36px;
-      opacity: 0.015;
+      bottom: 2px;
+      right: 2px;
+      width: 2px;
+      height: 2px;
+      opacity: 0.02;
       pointer-events: none;
-      z-index: -1;
+      z-index: 1;
+      transform: translateZ(0);
     }
 
     input[type="range"].timeshift-slider {
@@ -416,7 +418,7 @@
         <i class="fa-solid fa-triangle-exclamation text-amber-400 text-base mt-0.5"></i>
         <div>
           <div class="font-bold text-amber-300">カメラ利用時のご注意（HTTPS / ローカル環境）</div>
-          <div>現在非HTTPS環境で開かれています。iOS Safari等でカメラを起動するにはHTTPS環境が必要です。デモ試合映像やYouTubeライブ視聴はそのままご利用いただけます。</div>
+          <div>現在非HTTPS環境で開かれています。iOS/iPadOS Safari等でカメラを起動するにはHTTPS環境が必要です。デモ試合映像やYouTubeライブ視聴はそのままご利用いただけます。</div>
         </div>
       </div>
 
@@ -428,7 +430,7 @@
 
         <button onclick="selectSetupTab('sender')" id="tabBtnSender" class="setup-tab-btn p-3 rounded-2xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-left transition">
           <div class="text-xs font-extrabold text-emerald-300 mb-0.5">② カメラ配信端末（撮影）</div>
-          <div class="text-[11px] text-slate-400">このスマホ/PCで撮影しモニターへ送信</div>
+          <div class="text-[11px] text-slate-400">このスマホ/iPadで撮影しモニターへ送信</div>
         </button>
 
         <button onclick="selectSetupTab('youtube')" id="tabBtnYoutube" class="setup-tab-btn p-3 rounded-2xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-left transition">
@@ -572,7 +574,7 @@
         </div>
 
         <div class="text-[11px] text-emerald-300/90 bg-emerald-950/30 border border-emerald-500/30 rounded-xl px-3 py-2">
-          <i class="fa-solid fa-battery-three-quarters mr-1"></i><strong>省電力最適化:</strong> カメラ配信端末では重い遅延バッファ処理を自動停止し、バッテリー消費と発熱を最小限に抑えます。
+          <i class="fa-solid fa-battery-three-quarters mr-1"></i><strong>省電力最適化:</strong> カメラ配信端末では重い遅延バッファ処理を自動停止し、iPad/スマホのバッテリー消費と発熱を最小限に抑えます。
         </div>
 
         <details class="bg-slate-900/80 border border-slate-800 rounded-xl p-2.5 text-xs">
@@ -836,7 +838,11 @@
       remoteStreams: { 1: null, 2: null },
       meetStreams: { 1: null, 2: null },
       peers: { 1: null, 2: null },
+      peerSenderIds: { 1: null, 2: null },
+      disconnectTimers: { 1: null, 2: null },
       senderPeers: {},
+      senderPeerStates: {},
+      senderConnectingMonitors: {},
 
       roomCode: '',
       monitorPeerId: '',
@@ -848,6 +854,7 @@
       txRoomConn: null,
       txPollIntervalId: null,
       recordingLabelPrefix: 'JUDO_CAM',
+      recordingSegmentIndex: 1,
       autoSaveTimerId: null,
 
       ytPlayers: { 1: null, 2: null },
@@ -919,6 +926,20 @@
     const capCtx1 = dom.captureCanvas1.getContext('2d', { alpha: false });
     const capCtx2 = dom.captureCanvas2.getContext('2d', { alpha: false });
 
+    /* iPadOS / iOS WebKit で video 要素が自動停止・サスペンドされるのを防止 */
+    function bindVideoKeepAlive(videoEl) {
+      if (!videoEl) return;
+      const resumePlay = () => {
+        if (videoEl.srcObject && videoEl.paused) {
+          videoEl.play().catch(() => {});
+        }
+      };
+      videoEl.addEventListener('pause', resumePlay);
+      videoEl.addEventListener('stalled', resumePlay);
+      videoEl.addEventListener('suspend', resumePlay);
+      videoEl.addEventListener('loadedmetadata', resumePlay);
+    }
+
     function applyPowerProfile(enableEco, silent = false) {
       CONFIG.ecoMode = enableEco;
       if (enableEco) {
@@ -975,7 +996,7 @@
           handleIncomingEasyOffer(msg.slot, msg.sdp, (answerSdp) => {
             sigChannel.postMessage({ type: 'EASY_ANSWER', room: msg.room, slot: msg.slot, sdp: answerSdp });
           });
-        } else if (msg.type === 'EASY_ANSWER' && state.senderPeer && msg.room === state.roomCode && msg.slot === state.senderSlot) {
+        } else if (msg.type === 'EASY_ANSWER' && state.senderPeers['local-tab'] && msg.room === state.roomCode && msg.slot === state.senderSlot) {
           applySenderEasyAnswer(msg.sdp);
         } else if (msg.type === 'OFFER_CREATED' && state.mode === 'sender') {
           const txOfferIn = document.getElementById('txOfferIn');
@@ -994,6 +1015,8 @@
     }
 
     window.addEventListener('load', () => {
+      bindVideoKeepAlive(dom.sourceVideo1);
+      bindVideoKeepAlive(dom.sourceVideo2);
       applyPowerProfile(true, true);
       loadSavedKeyBindings();
       loadSavedMeetPresets();
@@ -1265,6 +1288,9 @@
       }
       stopAllMediaTracks();
       [1, 2].forEach((slot) => {
+        clearTimeout(state.disconnectTimers[slot]);
+        state.disconnectTimers[slot] = null;
+        state.peerSenderIds[slot] = null;
         if (state.peers[slot]) {
           try { state.peers[slot].close(); } catch (e) {}
           state.peers[slot] = null;
@@ -1305,6 +1331,8 @@
         try { state.senderPeers[mid].close(); } catch (e) {}
       });
       state.senderPeers = {};
+      state.senderPeerStates = {};
+      state.senderConnectingMonitors = {};
       if (state.senderPeer) {
         try { state.senderPeer.close(); } catch (e) {}
         state.senderPeer = null;
@@ -1551,9 +1579,10 @@
     }
 
     async function acquireCameraStreamWithFallback(facingMode) {
-      const idealW = CONFIG.ecoMode ? 960 : 1280;
-      const idealH = CONFIG.ecoMode ? 540 : 720;
-      const idealFps = CONFIG.ecoMode ? 24 : 30;
+      /* iPadOS Safari で最もフレーム落ち・エンコード負荷が少ない安定した解像度・FPS指定 */
+      const idealW = isIOS ? 960 : (CONFIG.ecoMode ? 960 : 1280);
+      const idealH = isIOS ? 540 : (CONFIG.ecoMode ? 540 : 720);
+      const idealFps = isIOS ? 24 : (CONFIG.ecoMode ? 24 : 30);
       const constraintsList = [
         {
           video: {
@@ -1638,7 +1667,7 @@
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' }
       ],
-      iceCandidatePoolSize: 2
+      iceCandidatePoolSize: 4
     };
 
     function isExternalWebSocketAllowed() {
@@ -1742,6 +1771,19 @@
       }
     }
 
+    function isSlotAlreadyConnectedOrConnecting(slot, senderPeerId) {
+      const existingPc = state.peers[slot];
+      if (!existingPc) return false;
+      const connState = existingPc.connectionState;
+      const iceState = existingPc.iceConnectionState;
+      if (connState === 'connected' || connState === 'connecting' || iceState === 'connected' || iceState === 'completed') {
+        if (!senderPeerId || state.peerSenderIds[slot] === senderPeerId) {
+          return true;
+        }
+      }
+      return false;
+    }
+
     function startReceiverSignalingListener() {
       const statusBadge = document.getElementById('rxSignalingStatus');
       cleanupReceiverSignaling();
@@ -1773,21 +1815,28 @@
           }
 
           if (data.type === 'CAMERA_READY' && (data.slot === 1 || data.slot === 2)) {
+            const connectedMonitors = Array.isArray(data.connectedMonitors) ? data.connectedMonitors : [];
             const reqPayload = {
               type: 'REQUEST_MONITOR_OFFER',
               slot: data.slot,
-              senderPeerId: conn.peer
+              senderPeerId: conn.peer,
+              connectedMonitors
             };
-            createMonitorOfferForSender(data.slot, conn.peer, (offerSdp) => {
-              if (conn.open) {
-                conn.send({
-                  type: 'MONITOR_OFFER',
-                  slot: data.slot,
-                  monitorId: state.monitorPeerId,
-                  sdp: offerSdp
-                });
-              }
-            });
+
+            /* 既にこのモニターと接続確立済みの場合は再Offerを送らず既存映像を維持 */
+            if (!connectedMonitors.includes(state.monitorPeerId) && !isSlotAlreadyConnectedOrConnecting(data.slot, conn.peer)) {
+              createMonitorOfferForSender(data.slot, conn.peer, (offerSdp) => {
+                if (conn.open) {
+                  conn.send({
+                    type: 'MONITOR_OFFER',
+                    slot: data.slot,
+                    monitorId: state.monitorPeerId,
+                    sdp: offerSdp
+                  });
+                }
+              });
+            }
+
             state.rxSubMonitorConns.forEach((subConn) => {
               if (subConn && subConn.open) {
                 subConn.send(reqPayload);
@@ -1851,6 +1900,10 @@
             hostConn.on('data', async (data) => {
               if (!data || !data.type) return;
               if (data.type === 'REQUEST_MONITOR_OFFER') {
+                const connectedMonitors = Array.isArray(data.connectedMonitors) ? data.connectedMonitors : [];
+                if (connectedMonitors.includes(state.monitorPeerId) || isSlotAlreadyConnectedOrConnecting(data.slot, data.senderPeerId)) {
+                  return;
+                }
                 createMonitorOfferForSender(data.slot, data.senderPeerId, (offerSdp) => {
                   if (hostConn.open) {
                     hostConn.send({
@@ -1867,7 +1920,7 @@
               }
             });
             hostConn.on('close', () => {
-              setTimeout(() => startReceiverSignalingListener(), 600);
+              setTimeout(() => startReceiverSignalingListener(), 1000);
             });
           });
           subPeer.on('error', () => {
@@ -1904,7 +1957,7 @@
 
     async function createMonitorOfferForSender(slot, senderPeerId, sendOfferCallback) {
       try {
-        const pc = setupReceiverPeerConnection(slot);
+        const pc = setupReceiverPeerConnection(slot, senderPeerId);
         const offer = await pc.createOffer();
         await pc.setLocalDescription(offer);
         await waitForIceGathering(pc);
@@ -1928,22 +1981,63 @@
       }
     }
 
-    function setupReceiverPeerConnection(slot) {
+    function setupReceiverPeerConnection(slot, senderPeerId = null) {
+      clearTimeout(state.disconnectTimers[slot]);
+      state.disconnectTimers[slot] = null;
       if (state.peers[slot]) {
         try { state.peers[slot].close(); } catch (e) {}
       }
       const pc = new RTCPeerConnection(RTC_CONFIG);
       state.peers[slot] = pc;
+      state.peerSenderIds[slot] = senderPeerId;
       pc.addTransceiver('video', { direction: 'recvonly' });
 
       pc.ontrack = async (event) => {
         const stream = event.streams[0] || new MediaStream([event.track]);
+        event.track.onunmute = () => {
+          const targetVideo = slot === 1 ? dom.sourceVideo1 : dom.sourceVideo2;
+          if (targetVideo && targetVideo.paused) {
+            targetVideo.play().catch(() => {});
+          }
+        };
         attachIncomingRemoteStream(slot, stream);
       };
 
       pc.onconnectionstatechange = () => {
-        if (pc.connectionState === 'disconnected' || pc.connectionState === 'failed') {
-          const statusEl = document.getElementById(`rxStatus${slot}`);
+        if (pc !== state.peers[slot]) return;
+        const statusEl = document.getElementById(`rxStatus${slot}`);
+        if (pc.connectionState === 'connected') {
+          clearTimeout(state.disconnectTimers[slot]);
+          state.disconnectTimers[slot] = null;
+          if (statusEl) {
+            statusEl.textContent = '受信中';
+            statusEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-600/30 text-emerald-300 font-bold';
+          }
+        } else if (pc.connectionState === 'disconnected') {
+          /* 一時的なWi-Fi揺らぎでは即切断せず3秒猶予を持たせる */
+          if (statusEl) {
+            statusEl.textContent = '通信調整中...';
+            statusEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-600/30 text-amber-300 font-bold';
+          }
+          clearTimeout(state.disconnectTimers[slot]);
+          state.disconnectTimers[slot] = setTimeout(() => {
+            if (state.peers[slot] === pc && pc.connectionState !== 'connected') {
+              try { pc.close(); } catch (e) {}
+              state.peers[slot] = null;
+              state.peerSenderIds[slot] = null;
+              if (statusEl) {
+                statusEl.textContent = '再接続待機';
+                statusEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-600/30 text-amber-300 font-bold';
+              }
+            }
+          }, 3000);
+        } else if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+          clearTimeout(state.disconnectTimers[slot]);
+          state.disconnectTimers[slot] = null;
+          if (state.peers[slot] === pc) {
+            state.peers[slot] = null;
+            state.peerSenderIds[slot] = null;
+          }
           if (statusEl) {
             statusEl.textContent = '再接続待機';
             statusEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-600/30 text-amber-300 font-bold';
@@ -1955,9 +2049,12 @@
     }
 
     async function attachIncomingRemoteStream(slot, stream) {
+      const isNewStream = state.remoteStreams[slot] !== stream;
       state.remoteStreams[slot] = stream;
       const targetVideo = slot === 1 ? dom.sourceVideo1 : dom.sourceVideo2;
-      targetVideo.srcObject = stream;
+      if (targetVideo.srcObject !== stream) {
+        targetVideo.srcObject = stream;
+      }
       try { await targetVideo.play(); } catch (e) {}
 
       if (state.mode !== 'receiver') {
@@ -1984,11 +2081,16 @@
       if (discBtn) discBtn.classList.remove('hidden');
 
       updateBroadcastControlUI();
-      closeConnectionModal();
-      showToast(`CAM ${slot} のリアルタイム映像を受信開始しました`);
+      if (isNewStream) {
+        closeConnectionModal();
+        showToast(`CAM ${slot} のリアルタイム映像を受信開始しました`);
+      }
     }
 
     function disconnectReceiverSlot(slot) {
+      clearTimeout(state.disconnectTimers[slot]);
+      state.disconnectTimers[slot] = null;
+      state.peerSenderIds[slot] = null;
       if (state.peers[slot]) {
         try { state.peers[slot].close(); } catch (e) {}
         state.peers[slot] = null;
@@ -2010,7 +2112,7 @@
 
     async function handleIncomingEasyOffer(slot, encodedOffer, sendAnswerCallback) {
       try {
-        const pc = setupReceiverPeerConnection(slot);
+        const pc = setupReceiverPeerConnection(slot, 'local-tab');
         const offerObj = decodeSessionDescription(encodedOffer);
         await pc.setRemoteDescription(new RTCSessionDescription(offerObj));
         const answer = await pc.createAnswer();
@@ -2047,45 +2149,64 @@
           try { state.senderPeers[mid].close(); } catch (e) {}
         });
         state.senderPeers = {};
+        state.senderPeerStates = {};
+        state.senderConnectingMonitors = {};
 
         const stream = await acquireCameraStreamWithFallback(state.facingMode);
         state.localStream = stream;
         dom.sourceVideo1.srcObject = stream;
         await dom.sourceVideo1.play();
 
-        const createSenderPeerForMonitor = async (monitorId, encodedOffer) => {
-          if (state.senderPeers[monitorId]) {
-            try { state.senderPeers[monitorId].close(); } catch (e) {}
-          }
-          const pc = new RTCPeerConnection(RTC_CONFIG);
-          state.senderPeers[monitorId] = pc;
-          stream.getTracks().forEach((track) => {
-            const sender = pc.addTrack(track, stream);
-            if (CONFIG.ecoMode && sender && sender.getParameters && sender.setParameters) {
-              try {
-                const params = sender.getParameters();
-                if (!params.encodings) params.encodings = [{}];
-                params.encodings[0].maxBitrate = 1000000;
-                sender.setParameters(params).catch(() => {});
-              } catch (e) {}
-            }
+        const getConnectedMonitorIds = () => {
+          return Object.keys(state.senderPeers).filter((mid) => {
+            const p = state.senderPeers[mid];
+            return p && (p.connectionState === 'connected' || p.connectionState === 'connecting' || p.iceConnectionState === 'connected');
           });
+        };
 
-          pc.onconnectionstatechange = () => {
-            if (pc.connectionState === 'connected') {
-              const count = Object.values(state.senderPeers).filter((p) => p.connectionState === 'connected').length;
-              dom.headerSourceSubtitle.textContent = `カメラ配信モード（ルーム ${room} / CAM ${slot} → モニター${count}台同時配信中）`;
-            } else if (pc.connectionState === 'closed' || pc.connectionState === 'failed') {
-              delete state.senderPeers[monitorId];
+        const createSenderPeerForMonitor = async (monitorId, encodedOffer) => {
+          if (state.senderConnectingMonitors[monitorId]) {
+            return null;
+          }
+          state.senderConnectingMonitors[monitorId] = true;
+
+          try {
+            if (state.senderPeers[monitorId]) {
+              try { state.senderPeers[monitorId].close(); } catch (e) {}
             }
-          };
+            const pc = new RTCPeerConnection(RTC_CONFIG);
+            state.senderPeers[monitorId] = pc;
+            stream.getTracks().forEach((track) => {
+              const sender = pc.addTrack(track, stream);
+              if (sender && sender.getParameters && sender.setParameters) {
+                try {
+                  const params = sender.getParameters();
+                  if (!params.encodings) params.encodings = [{}];
+                  params.encodings[0].maxBitrate = CONFIG.ecoMode ? 1200000 : 2500000;
+                  sender.setParameters(params).catch(() => {});
+                } catch (e) {}
+              }
+            });
 
-          const offerObj = decodeSessionDescription(encodedOffer);
-          await pc.setRemoteDescription(new RTCSessionDescription(offerObj));
-          const answer = await pc.createAnswer();
-          await pc.setLocalDescription(answer);
-          await waitForIceGathering(pc);
-          return encodeSessionDescription(pc.localDescription || answer, 'answer', slot);
+            pc.onconnectionstatechange = () => {
+              if (state.senderPeers[monitorId] !== pc) return;
+              if (pc.connectionState === 'connected') {
+                const count = getConnectedMonitorIds().length;
+                dom.headerSourceSubtitle.textContent = `カメラ配信モード（ルーム ${room} / CAM ${slot} → モニター${count}台同時配信中）`;
+              } else if (pc.connectionState === 'failed' || pc.connectionState === 'closed') {
+                delete state.senderPeers[monitorId];
+              }
+            };
+
+            const offerObj = decodeSessionDescription(encodedOffer);
+            await pc.setRemoteDescription(new RTCSessionDescription(offerObj));
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            await waitForIceGathering(pc);
+            return encodeSessionDescription(pc.localDescription || answer, 'answer', slot);
+          } finally {
+            delete state.senderConnectingMonitors[monitorId];
+          }
         };
 
         if (sigChannel) {
@@ -2108,15 +2229,26 @@
 
           const connectToRoomHost = () => {
             if (!state.localStream || !txPeer || txPeer.destroyed) return;
+            if (state.txRoomConn && state.txRoomConn.open) return;
+
             const conn = txPeer.connect(`judo-care-rx-${room}`, { reliable: true });
             state.txRoomConn = conn;
             conn.on('open', () => {
-              conn.send({ type: 'CAMERA_READY', slot });
+              conn.send({
+                type: 'CAMERA_READY',
+                slot,
+                connectedMonitors: getConnectedMonitorIds()
+              });
             });
             conn.on('data', async (data) => {
               if (data && data.type === 'MONITOR_OFFER' && data.sdp && data.monitorId) {
+                /* 既に該当モニターと接続済みの場合は不要な再ネゴシエーションを行わない */
+                const existing = state.senderPeers[data.monitorId];
+                if (existing && (existing.connectionState === 'connected' || existing.iceConnectionState === 'connected')) {
+                  return;
+                }
                 const answerSdp = await createSenderPeerForMonitor(data.monitorId, data.sdp);
-                if (conn.open) {
+                if (answerSdp && conn.open) {
                   conn.send({
                     type: 'CAMERA_ANSWER',
                     slot,
@@ -2124,6 +2256,11 @@
                     sdp: answerSdp
                   });
                 }
+              }
+            });
+            conn.on('close', () => {
+              if (state.txRoomConn === conn) {
+                state.txRoomConn = null;
               }
             });
           };
@@ -2135,8 +2272,14 @@
                 clearInterval(state.txPollIntervalId);
                 return;
               }
+              const connectedIds = getConnectedMonitorIds();
               if (state.txRoomConn && state.txRoomConn.open) {
-                state.txRoomConn.send({ type: 'CAMERA_READY', slot });
+                /* 未接続の新規サブモニター参加検知のため、現在接続済みID一覧を添えて通知 */
+                state.txRoomConn.send({
+                  type: 'CAMERA_READY',
+                  slot,
+                  connectedMonitors: connectedIds
+                });
               } else {
                 connectToRoomHost();
               }
@@ -2188,9 +2331,11 @@
     function waitForIceGathering(pc) {
       return new Promise((resolve) => {
         let settled = false;
+        let hostCandidateTimer = null;
         const done = () => {
           if (settled) return;
           settled = true;
+          clearTimeout(hostCandidateTimer);
           pc.removeEventListener('icegatheringstatechange', onState);
           pc.removeEventListener('icecandidate', onCandidate);
           resolve();
@@ -2201,8 +2346,11 @@
         const onCandidate = (e) => {
           if (!e.candidate) {
             done();
-          } else if (e.candidate.candidate && e.candidate.candidate.includes('typ host')) {
-            setTimeout(done, 500);
+          } else if (e.candidate.candidate && (e.candidate.candidate.includes('typ host') || e.candidate.candidate.includes('typ srflx'))) {
+            /* iPadのWi-Fi候補とSTUN候補が出揃うまで1.1秒待機して経路安定性を確保 */
+            if (!hostCandidateTimer) {
+              hostCandidateTimer = setTimeout(done, 1100);
+            }
           }
         };
         if (pc.iceGatheringState === 'complete') {
@@ -2211,7 +2359,7 @@
         }
         pc.addEventListener('icegatheringstatechange', onState);
         pc.addEventListener('icecandidate', onCandidate);
-        setTimeout(() => { if (!settled) done(); }, 1500);
+        setTimeout(() => { if (!settled) done(); }, 2500);
       });
     }
 
