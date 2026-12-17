@@ -8,7 +8,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- FontAwesome for crisp sports/broadcast icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <!-- PeerJS for 4-digit Room ID Auto-Signaling & QRCodeJS for 1-Scan Pairing -->
+  <!-- PeerJS for 8-char Alphanumeric Room ID Auto-Signaling & QRCodeJS for 1-Scan Pairing -->
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- YouTube IFrame Player API -->
@@ -425,7 +425,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
         <button onclick="selectSetupTab('receiver')" id="tabBtnReceiver" class="setup-tab-btn p-3 rounded-2xl border-2 border-blue-500 bg-blue-950/40 text-left transition">
           <div class="text-xs font-extrabold text-blue-300 mb-0.5">① 判定モニター端末（受信）</div>
-          <div class="text-[11px] text-slate-300">別端末カメラ最大2台を4桁番号/QRで受信</div>
+          <div class="text-[11px] text-slate-300">別端末カメラ最大2台を8桁英数字/QRで受信</div>
         </button>
 
         <button onclick="selectSetupTab('sender')" id="tabBtnSender" class="setup-tab-btn p-3 rounded-2xl border border-slate-700 bg-slate-800/60 hover:bg-slate-800 text-left transition">
@@ -457,14 +457,15 @@
       <div id="setupPanelReceiver" class="bg-slate-950/70 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-3">
         <div class="flex flex-wrap items-center justify-between gap-2 bg-blue-950/40 border border-blue-500/30 rounded-xl p-3">
           <div>
-            <div class="text-[11px] font-bold text-blue-300">かんたん接続ルーム番号（カメラ端末側でこの4桁を入力 / 複数モニター同時視聴対応）</div>
+            <div class="text-[11px] font-bold text-blue-300">かんたん接続ルーム番号（8桁の英数字 / 複数モニター同時視聴対応）</div>
             <div class="flex flex-wrap items-center gap-2 mt-1">
-              <span id="rxRoomCodeDisplay" class="text-2xl sm:text-3xl font-mono font-black tracking-widest text-white">----</span>
+              <span id="rxRoomCodeDisplay" class="text-xl sm:text-2xl font-mono font-black tracking-widest text-white">--------</span>
               <button onclick="regenerateReceiverRoom()" class="btn-tactile px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-slate-300">
                 <i class="fa-solid fa-rotate mr-1"></i>新規発行
               </button>
               <div class="flex items-center gap-1 bg-slate-950/90 border border-blue-500/40 rounded-lg px-2 py-1">
-                <input id="rxJoinRoomInput" type="text" inputmode="numeric" maxlength="4" placeholder="別モニターの4桁" class="w-28 bg-transparent text-xs font-mono font-bold text-white outline-none text-center tracking-widest">
+                <input id="rxJoinRoomInput" type="text" maxlength="8" placeholder="8桁の英数字" class="w-28 bg-transparent text-xs font-mono font-bold uppercase text-white outline-none text-center tracking-widest">
+                <input id="rxJoinPasscodeInput" type="password" maxlength="16" placeholder="合言葉(任意)" class="w-24 bg-transparent border-l border-slate-700 pl-2 text-xs text-amber-200 outline-none">
                 <button onclick="joinExistingReceiverRoom()" class="btn-tactile px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-bold whitespace-nowrap">
                   同室に参加
                 </button>
@@ -477,6 +478,19 @@
           </div>
         </div>
 
+        <!-- 合言葉（パスコード）保護設定 -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-950/30 border border-amber-500/30 rounded-xl px-3 py-2">
+          <div class="flex items-center gap-2">
+            <i class="fa-solid fa-lock text-amber-400 text-xs"></i>
+            <span class="text-[11px] font-bold text-amber-200">合言葉（パスコード）保護</span>
+            <span class="text-[10px] text-slate-400 hidden sm:inline">設定すると一致した端末のみ映像送受信・同時視聴ができます</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <input id="rxPasscodeInput" type="text" maxlength="16" oninput="updateRoomPasscodeFromInput()" placeholder="空欄なら制限なし" class="w-36 bg-slate-950 border border-amber-500/40 rounded-lg px-2.5 py-1 text-xs font-mono font-bold text-amber-200 placeholder-slate-500 outline-none">
+            <button onclick="clearRoomPasscode()" class="btn-tactile px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[10px] font-bold">解除</button>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2">
             <div class="flex flex-col gap-1">
@@ -484,7 +498,7 @@
                 <span class="text-xs font-extrabold text-blue-400">CAM 1（主カメラ）</span>
                 <span id="rxStatus1" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">待機中</span>
               </div>
-              <div class="text-[11px] text-slate-400">ルーム <span id="rxRoomInline1" class="font-mono font-bold text-white">----</span> / CAM 1</div>
+              <div class="text-[11px] text-slate-400">ルーム <span id="rxRoomInline1" class="font-mono font-bold text-white">--------</span> / CAM 1</div>
               <div class="flex items-center gap-1.5 mt-1">
                 <button onclick="copyCameraJoinUrl(1)" class="btn-tactile px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-blue-300">
                   <i class="fa-solid fa-link mr-1"></i>接続URLコピー
@@ -503,7 +517,7 @@
                 <span class="text-xs font-extrabold text-indigo-400">CAM 2（サブカメラ）</span>
                 <span id="rxStatus2" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">待機中</span>
               </div>
-              <div class="text-[11px] text-slate-400">ルーム <span id="rxRoomInline2" class="font-mono font-bold text-white">----</span> / CAM 2</div>
+              <div class="text-[11px] text-slate-400">ルーム <span id="rxRoomInline2" class="font-mono font-bold text-white">--------</span> / CAM 2</div>
               <div class="flex items-center gap-1.5 mt-1">
                 <button onclick="copyCameraJoinUrl(2)" class="btn-tactile px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-bold text-indigo-300">
                   <i class="fa-solid fa-link mr-1"></i>接続URLコピー
@@ -562,7 +576,8 @@
         </div>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-          <input id="txRoomCodeInput" type="text" inputmode="numeric" maxlength="4" placeholder="モニターの4桁ルーム番号を入力" class="sm:w-52 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-center font-mono text-base font-black tracking-widest text-white">
+          <input id="txRoomCodeInput" type="text" maxlength="8" placeholder="8桁の英数字ルーム番号" class="sm:w-48 bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-center font-mono text-sm font-black tracking-widest uppercase text-white">
+          <input id="txPasscodeInput" type="password" maxlength="16" placeholder="合言葉(設定時)" class="sm:w-36 bg-slate-950 border border-amber-500/40 rounded-xl px-3 py-2.5 text-center font-mono text-sm font-bold text-amber-200 placeholder-slate-500">
           <button id="btnEasyConnectSender" onclick="startEasySenderStream()" class="btn-tactile flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-lg shadow-emerald-950/40">
             <i class="fa-solid fa-play"></i>
             <span>配信開始</span>
@@ -845,6 +860,7 @@
       senderConnectingMonitors: {},
 
       roomCode: '',
+      roomPasscode: '',
       monitorPeerId: '',
       isRoomHost: false,
       rxSignalingPeer: null,
@@ -926,7 +942,6 @@
     const capCtx1 = dom.captureCanvas1.getContext('2d', { alpha: false });
     const capCtx2 = dom.captureCanvas2.getContext('2d', { alpha: false });
 
-    /* iPadOS / iOS WebKit で video 要素が自動停止・サスペンドされるのを防止 */
     function bindVideoKeepAlive(videoEl) {
       if (!videoEl) return;
       const resumePlay = () => {
@@ -993,9 +1008,16 @@
         const msg = ev.data;
         if (!msg || !msg.type) return;
         if (msg.type === 'EASY_OFFER' && state.roomCode && msg.room === state.roomCode) {
+          if (!isPasscodeMatched(msg.passcode)) {
+            sigChannel.postMessage({ type: 'AUTH_REJECTED', room: msg.room, slot: msg.slot, reason: '合言葉（パスコード）が一致しません' });
+            return;
+          }
           handleIncomingEasyOffer(msg.slot, msg.sdp, (answerSdp) => {
             sigChannel.postMessage({ type: 'EASY_ANSWER', room: msg.room, slot: msg.slot, sdp: answerSdp });
           });
+        } else if (msg.type === 'AUTH_REJECTED' && msg.room === state.roomCode && msg.slot === state.senderSlot) {
+          showToast(msg.reason || '合言葉が一致しないため接続が拒否されました', true);
+          stopSenderStream();
         } else if (msg.type === 'EASY_ANSWER' && state.senderPeers['local-tab'] && msg.room === state.roomCode && msg.slot === state.senderSlot) {
           applySenderEasyAnswer(msg.sdp);
         } else if (msg.type === 'OFFER_CREATED' && state.mode === 'sender') {
@@ -1051,9 +1073,9 @@
     function handleUrlAutoJoinParams() {
       try {
         const params = new URLSearchParams(window.location.search);
-        const room = params.get('room');
+        const room = (params.get('room') || '').toUpperCase();
         const cam = params.get('cam');
-        if (room && /^\d{4}$/.test(room)) {
+        if (room && /^[A-Z0-9]{8}$/.test(room)) {
           openConnectionModal();
           selectSetupTab('sender');
           const roomInput = document.getElementById('txRoomCodeInput');
@@ -1272,12 +1294,12 @@
 
     function quickStartBroadcast() {
       const roomInput = document.getElementById('txRoomCodeInput');
-      if (roomInput && /^\d{4}$/.test(roomInput.value.trim())) {
+      if (roomInput && /^[A-Z0-9]{8}$/i.test(roomInput.value.trim())) {
         startEasySenderStream();
       } else {
         openConnectionModal();
         selectSetupTab('sender');
-        showToast('4桁ルーム番号を入力するかカメラモードを選択して配信を開始してください');
+        showToast('8桁英数字のルーム番号を入力するかカメラモードを選択して配信を開始してください');
       }
     }
 
@@ -1346,7 +1368,7 @@
         state.txSignalingPeer = null;
       }
       dom.sourceVideo1.srcObject = null;
-      dom.headerSourceSubtitle.textContent = `カメラ配信停止中（ルーム ${state.roomCode || '----'} / CAM ${state.senderSlot}）`;
+      dom.headerSourceSubtitle.textContent = `カメラ配信停止中（ルーム ${state.roomCode || '--------'} / CAM ${state.senderSlot}）`;
       updateBroadcastControlUI();
       showToast(`CAM ${state.senderSlot} のカメラ配信を停止しました`);
     }
@@ -1579,7 +1601,6 @@
     }
 
     async function acquireCameraStreamWithFallback(facingMode) {
-      /* iPadOS Safari で最もフレーム落ち・エンコード負荷が少ない安定した解像度・FPS指定 */
       const idealW = isIOS ? 960 : (CONFIG.ecoMode ? 960 : 1280);
       const idealH = isIOS ? 540 : (CONFIG.ecoMode ? 540 : 720);
       const idealFps = isIOS ? 24 : (CONFIG.ecoMode ? 24 : 30);
@@ -1712,15 +1733,43 @@
       box.appendChild(img);
     }
 
+    function generateRoomCode8() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 8; i++) {
+        code += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      return code;
+    }
+
+    function updateRoomPasscodeFromInput() {
+      const el = document.getElementById('rxPasscodeInput');
+      state.roomPasscode = el ? el.value.trim() : '';
+    }
+
+    function clearRoomPasscode() {
+      const el = document.getElementById('rxPasscodeInput');
+      if (el) el.value = '';
+      state.roomPasscode = '';
+      showToast('合言葉（パスコード）を解除しました');
+    }
+
+    function isPasscodeMatched(receivedPasscode) {
+      const expected = (state.roomPasscode || '').trim();
+      if (!expected) return true;
+      return String(receivedPasscode || '').trim() === expected;
+    }
+
     function initReceiverRoomAndQr() {
-      state.roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      state.roomCode = generateRoomCode8();
+      state.roomPasscode = '';
       state.monitorPeerId = `mon-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
       updateRoomCodeLabels();
       startReceiverSignalingListener();
     }
 
     function regenerateReceiverRoom() {
-      state.roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      state.roomCode = generateRoomCode8();
       updateRoomCodeLabels();
       startReceiverSignalingListener();
       showToast(`新しいルーム番号「${state.roomCode}」を発行しました`);
@@ -1728,15 +1777,17 @@
 
     function joinExistingReceiverRoom() {
       const input = document.getElementById('rxJoinRoomInput');
-      const code = input ? input.value.trim() : '';
-      if (!/^\d{4}$/.test(code)) {
-        showToast('参加したい親モニターの4桁ルーム番号を入力してください', true);
+      const passInput = document.getElementById('rxJoinPasscodeInput');
+      const code = input ? input.value.trim().toUpperCase() : '';
+      if (!/^[A-Z0-9]{8}$/.test(code)) {
+        showToast('参加したい親モニターの8桁英数字ルーム番号を入力してください', true);
         return;
       }
       state.roomCode = code;
+      state.roomPasscode = passInput ? passInput.value.trim() : '';
       updateRoomCodeLabels();
       startReceiverSignalingListener();
-      showToast(`ルーム「${code}」にサブモニターとして参加しました（複数台同時視聴）`);
+      showToast(`ルーム「${code}」にサブモニターとして参加を試みています...`);
     }
 
     function updateRoomCodeLabels() {
@@ -1806,6 +1857,13 @@
           if (!data || !data.type) return;
 
           if (data.type === 'REGISTER_MONITOR') {
+            if (!isPasscodeMatched(data.passcode)) {
+              if (conn.open) {
+                conn.send({ type: 'AUTH_REJECTED', reason: '合言葉（パスコード）が一致しません' });
+              }
+              setTimeout(() => { try { conn.close(); } catch (e) {} }, 200);
+              return;
+            }
             if (!state.rxSubMonitorConns.includes(conn)) {
               state.rxSubMonitorConns.push(conn);
             }
@@ -1815,6 +1873,13 @@
           }
 
           if (data.type === 'CAMERA_READY' && (data.slot === 1 || data.slot === 2)) {
+            if (!isPasscodeMatched(data.passcode)) {
+              if (conn.open) {
+                conn.send({ type: 'AUTH_REJECTED', reason: '合言葉（パスコード）が一致しません' });
+              }
+              setTimeout(() => { try { conn.close(); } catch (e) {} }, 200);
+              return;
+            }
             const connectedMonitors = Array.isArray(data.connectedMonitors) ? data.connectedMonitors : [];
             const reqPayload = {
               type: 'REQUEST_MONITOR_OFFER',
@@ -1823,7 +1888,6 @@
               connectedMonitors
             };
 
-            /* 既にこのモニターと接続確立済みの場合は再Offerを送らず既存映像を維持 */
             if (!connectedMonitors.includes(state.monitorPeerId) && !isSlotAlreadyConnectedOrConnecting(data.slot, conn.peer)) {
               createMonitorOfferForSender(data.slot, conn.peer, (offerSdp) => {
                 if (conn.open) {
@@ -1874,6 +1938,12 @@
           }
 
           if (data.type === 'EASY_OFFER' && (data.slot === 1 || data.slot === 2)) {
+            if (!isPasscodeMatched(data.passcode)) {
+              if (conn.open) {
+                conn.send({ type: 'AUTH_REJECTED', reason: '合言葉（パスコード）が一致しません' });
+              }
+              return;
+            }
             await handleIncomingEasyOffer(data.slot, data.sdp, (answerSdp) => {
               conn.send({ type: 'EASY_ANSWER', slot: data.slot, sdp: answerSdp });
             });
@@ -1894,11 +1964,26 @@
             const hostConn = subPeer.connect(hostPeerId, { reliable: true });
             state.rxHostConn = hostConn;
             hostConn.on('open', () => {
-              if (statusBadge) statusBadge.textContent = `ルーム ${state.roomCode} 同時視聴中（サブモニター）`;
-              hostConn.send({ type: 'REGISTER_MONITOR', monitorId: state.monitorPeerId });
+              if (statusBadge) statusBadge.textContent = `ルーム ${state.roomCode} 認証中（サブモニター）`;
+              hostConn.send({
+                type: 'REGISTER_MONITOR',
+                monitorId: state.monitorPeerId,
+                passcode: state.roomPasscode || ''
+              });
             });
             hostConn.on('data', async (data) => {
               if (!data || !data.type) return;
+              if (data.type === 'AUTH_REJECTED') {
+                if (statusBadge) statusBadge.textContent = '合言葉不一致のため接続拒否';
+                showToast(data.reason || '合言葉が一致しないため接続できませんでした', true);
+                try { hostConn.close(); } catch (e) {}
+                return;
+              }
+              if (data.type === 'MONITOR_REGISTERED') {
+                if (statusBadge) statusBadge.textContent = `ルーム ${state.roomCode} 同時視聴中（サブモニター）`;
+                showToast(`ルーム ${state.roomCode} に同室参加しました`);
+                return;
+              }
               if (data.type === 'REQUEST_MONITOR_OFFER') {
                 const connectedMonitors = Array.isArray(data.connectedMonitors) ? data.connectedMonitors : [];
                 if (connectedMonitors.includes(state.monitorPeerId) || isSlotAlreadyConnectedOrConnecting(data.slot, data.senderPeerId)) {
@@ -2014,7 +2099,6 @@
             statusEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-emerald-600/30 text-emerald-300 font-bold';
           }
         } else if (pc.connectionState === 'disconnected') {
-          /* 一時的なWi-Fi揺らぎでは即切断せず3秒猶予を持たせる */
           if (statusEl) {
             statusEl.textContent = '通信調整中...';
             statusEl.className = 'text-[11px] px-2 py-0.5 rounded-full bg-amber-600/30 text-amber-300 font-bold';
@@ -2127,15 +2211,18 @@
 
     async function startEasySenderStream() {
       const roomInput = document.getElementById('txRoomCodeInput');
-      const room = roomInput ? roomInput.value.trim() : '';
-      if (!/^\d{4}$/.test(room)) {
-        showToast('モニター側に表示されている4桁のルーム番号を入力してください', true);
+      const passInput = document.getElementById('txPasscodeInput');
+      const room = roomInput ? roomInput.value.trim().toUpperCase() : '';
+      const passcode = passInput ? passInput.value.trim() : '';
+      if (!/^[A-Z0-9]{8}$/.test(room)) {
+        showToast('モニター側に表示されている8桁の英数字ルーム番号を入力してください', true);
         return;
       }
       const slotRadio = document.querySelector('input[name="senderSlot"]:checked');
       const slot = slotRadio ? parseInt(slotRadio.value, 10) : 1;
       state.senderSlot = slot;
       state.roomCode = room;
+      state.roomPasscode = passcode;
 
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         showToast('この環境ではカメラAPIを利用できません（HTTPS環境でお試しください）', true);
@@ -2217,7 +2304,7 @@
           await fallbackPc.setLocalDescription(offer);
           await waitForIceGathering(fallbackPc);
           const encodedOffer = encodeSessionDescription(fallbackPc.localDescription || offer, 'offer', slot);
-          sigChannel.postMessage({ type: 'EASY_OFFER', room, slot, sdp: encodedOffer });
+          sigChannel.postMessage({ type: 'EASY_OFFER', room, slot, passcode: state.roomPasscode || '', sdp: encodedOffer });
         }
 
         if (isExternalWebSocketAllowed() && typeof Peer !== 'undefined') {
@@ -2237,12 +2324,17 @@
               conn.send({
                 type: 'CAMERA_READY',
                 slot,
+                passcode: state.roomPasscode || '',
                 connectedMonitors: getConnectedMonitorIds()
               });
             });
             conn.on('data', async (data) => {
+              if (data && data.type === 'AUTH_REJECTED') {
+                showToast(data.reason || '合言葉が一致しないため配信が拒否されました', true);
+                stopSenderStream();
+                return;
+              }
               if (data && data.type === 'MONITOR_OFFER' && data.sdp && data.monitorId) {
-                /* 既に該当モニターと接続済みの場合は不要な再ネゴシエーションを行わない */
                 const existing = state.senderPeers[data.monitorId];
                 if (existing && (existing.connectionState === 'connected' || existing.iceConnectionState === 'connected')) {
                   return;
@@ -2274,10 +2366,10 @@
               }
               const connectedIds = getConnectedMonitorIds();
               if (state.txRoomConn && state.txRoomConn.open) {
-                /* 未接続の新規サブモニター参加検知のため、現在接続済みID一覧を添えて通知 */
                 state.txRoomConn.send({
                   type: 'CAMERA_READY',
                   slot,
+                  passcode: state.roomPasscode || '',
                   connectedMonitors: connectedIds
                 });
               } else {
@@ -2347,7 +2439,6 @@
           if (!e.candidate) {
             done();
           } else if (e.candidate.candidate && (e.candidate.candidate.includes('typ host') || e.candidate.candidate.includes('typ srflx'))) {
-            /* iPadのWi-Fi候補とSTUN候補が出揃うまで1.1秒待機して経路安定性を確保 */
             if (!hostCandidateTimer) {
               hostCandidateTimer = setTimeout(done, 1100);
             }
